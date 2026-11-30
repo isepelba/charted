@@ -1,12 +1,23 @@
 /**
- * review.js — Shows the transcript and the AI draft side by side.
+ * review.js — The human-in-the-loop review screen.
  *
- * (Step c version: read-only display. Step d adds editing, highlighting,
- * and the "I have reviewed this note" safeguard.)
+ * SAFEGUARDS ENFORCED IN CODE (not just suggested):
+ *   1. Markers are highlighted: [NOT STATED] (missing info), [REVIEW: ...]
+ *      (uncertain), and [CONFIRM] (an undictated template sentence).
+ *   2. Every flag must be ticked "checked" individually.
+ *   3. [REVIEW] and [CONFIRM] markers must be removed from the text. The
+ *      clinician deletes each one after verifying (or fixing) that sentence.
+ *      [NOT STATED] may stay, because "not obtained" is a legitimate entry.
+ *   4. Only then can "I have reviewed this note" be ticked, and only that
+ *      unlocks Copy and Download (see app.js / export.js).
+ *   5. Any edit after ticking un-ticks it, so the approval always matches
+ *      the final text.
  *
  * All text is inserted with textContent, never innerHTML. AI output is
  * untrusted, and textContent guarantees it can't inject HTML or scripts.
  */
+
+const MARKER_PATTERN = /(\[NOT STATED\]|\[REVIEW:[^\]]*\]|\[CONFIRM\])/g;
 
 /** Shows the transcript that was sent to the AI (a frozen copy). */
 export function renderTranscript(container, transcript) {
@@ -16,38 +27,166 @@ export function renderTranscript(container, transcript) {
   container.replaceChildren(p);
 }
 
-/** Renders the draft note: one block per section, then the review list. */
-export function renderDraft(container, note) {
-  const parts = note.sections.map((s) => {
-    const block = document.createElement("div");
-    block.className = "note-section";
-    const h = document.createElement("h4");
-    h.textContent = s.heading;
-    const body = document.createElement("p");
-    body.textContent = s.content;
-    block.append(h, body);
-    return block;
+/** Splits text into plain parts and highlighted marker <mark> elements. */
+function highlight(text) {
+  return text.split(MARKER_PATTERN).map((part) => {
+    if (part === "[NOT STATED]") return makeMark(part, "mark-missing");
+    if (part === "[CONFIRM]") return makeMark(part, "mark-confirm");
+    if (part.startsWith("[REVIEW:")) return makeMark(part, "mark-review");
+    return document.createTextNode(part);
   });
-
-  if (note.flags.length) {
-    const box = document.createElement("div");
-    box.className = "flag-list";
-    const h = document.createElement("h4");
-    h.textContent = `Needs review (${note.flags.length})`;
-    const ul = document.createElement("ul");
-    for (const f of note.flags) {
-      const li = document.createElement("li");
-      li.textContent = `“${f.excerpt}”: ${f.reason}${f.source === "verifier" ? " (caught by automatic check)" : ""}`;
-      ul.append(li);
-    }
-    box.append(h, ul);
-    parts.push(box);
-  }
-
-  container.replaceChildren(...parts);
+}
+function makeMark(text, cls) {
+  const m = document.createElement("mark");
+  m.className = cls;
+  m.textContent = text;
+  return m;
 }
 
-/** Converts the note to plain text (for copy/download in step e). */
-export function noteToPlainText(note) {
-  return note.sections.map((s) => `${s.heading.toUpperCase()}\n${s.content}`).join("\n\n");
+/** Counts the markers left in the note (used by the approval gate). */
+export function countMarkers(note) {
+  const all = note.sections.map((s) => s.content).join("\n");
+  return {
+    notStated: (all.match(/\[NOT STATED\]/g) ?? []).length,
+    review: (all.match(/\[REVIEW:[^\]]*\]/g) ?? []).length,
+    confirm: (all.match(/\[CONFIRM\]/g) ?? []).length,
+  };
+}
+
+/**
+ * Builds the editable draft and the flag checklist.
+ *
+ * @param {object} els        { draftPanel, flagList }
+ * @param {object} note       the draft (sections are edited in place)
+ * @param {object} reviewState { flagChecked: boolean[] }
+ * @param {() => void} onChange called after any edit or checkbox change
+ */
+export function renderReview(els, note, reviewState, onChange) {
+  const editors = []; // one per section, used by "Find in note"
+
+  // ── Editable sections ──
+  const sectionEls = note.sections.map((section, i) => {
+    const wrap = document.createElement("div");
+    wrap.className = "note-section";
+
+    const headerRow = document.createElement("div");
+    headerRow.className = "note-section-header";
+    const h = document.createElement("h4");
+    h.id = `section-heading-${i}`;
+    h.textContent = section.heading;
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn btn-small";
+    editBtn.textContent = "Edit";
+    editBtn.setAttribute("aria-label", `Edit ${section.heading}`);
+    headerRow.append(h, editBtn);
+
+    // Read view with highlighted markers
+    const view = document.createElement("p");
+    view.className = "note-view";
+    view.replaceChildren(...highlight(section.content));
+
+    // Edit view (a plain textarea: fully keyboard and screen-reader accessible)
+    const editor = document.createElement("textarea");
+    editor.className = "note-editor";
+    editor.value = section.content;
+    editor.hidden = true;
+    editor.setAttribute("aria-labelledby", h.id);
+
+    const openEditor = (selectText) => {
+      view.hidden = true;
+      editor.hidden = false;
+      editBtn.textContent = "Done";
+      editor.style.height = "auto";
+      editor.style.height = `${editor.scrollHeight + 4}px`; // grow to fit content
+      editor.focus();
+      if (selectText) {
+        const at = editor.value.indexOf(selectText);
+        if (at >= 0) editor.setSelectionRange(at, at + selectText.length);
+      }
+    };
+    const closeEditor = () => {
+      editor.hidden = true;
+      view.hidden = false;
+      editBtn.textContent = "Edit";
+      view.replaceChildren(...highlight(section.content));
+    };
+
+    editBtn.addEventListener("click", () => (editor.hidden ? openEditor() : closeEditor()));
+    view.addEventListener("click", () => openEditor());
+    editor.addEventListener("input", () => {
+      section.content = editor.value; // edit the note in place
+      editor.style.height = "auto";
+      editor.style.height = `${editor.scrollHeight + 4}px`;
+      onChange({ edited: true });
+    });
+    editor.addEventListener("blur", closeEditor);
+
+    editors.push({ section, openEditor });
+    wrap.append(headerRow, view, editor);
+    return wrap;
+  });
+  els.draftPanel.replaceChildren(...sectionEls);
+
+  // ── Flag checklist ──
+  const items = note.flags.map((f, i) => {
+    const li = document.createElement("li");
+    li.className = `flag-item flag-${f.source}`;
+
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = reviewState.flagChecked[i];
+    box.addEventListener("change", () => {
+      reviewState.flagChecked[i] = box.checked;
+      onChange({ edited: false });
+    });
+
+    const text = document.createElement("span");
+    const excerpt = document.createElement("strong");
+    excerpt.textContent = `“${f.excerpt}”`;
+    const source = document.createElement("span");
+    source.className = "flag-source";
+    source.textContent = f.source === "verifier" ? "Automatic check" : "AI flagged";
+    text.append(source, " ", excerpt, ` ${f.reason}`);
+    label.append(box, text);
+
+    // "Find in note" opens the section editor with the excerpt selected.
+    const find = document.createElement("button");
+    find.type = "button";
+    find.className = "btn btn-small";
+    find.textContent = "Find in note";
+    const cleanExcerpt = f.excerpt.replace(/^…|…$/g, "");
+    const target =
+      editors.find((e) => e.section.heading === f.section) ??
+      editors.find((e) => e.section.content.includes(cleanExcerpt));
+    if (target) find.addEventListener("click", () => target.openEditor(cleanExcerpt));
+    else find.hidden = true;
+
+    li.append(label, find);
+    return li;
+  });
+
+  if (items.length) {
+    els.flagList.replaceChildren(...items);
+  } else {
+    const li = document.createElement("li");
+    li.className = "flag-empty";
+    li.textContent = "No items were flagged. You still need to read the whole note against the transcript.";
+    els.flagList.replaceChildren(li);
+  }
+}
+
+/**
+ * The approval gate: returns what still blocks "I have reviewed this note".
+ * Returns an empty array when the note may be approved.
+ */
+export function blockingReasons(note, reviewState) {
+  const reasons = [];
+  const unchecked = reviewState.flagChecked.filter((c) => !c).length;
+  const m = countMarkers(note);
+  if (unchecked) reasons.push(`${unchecked} flagged item${unchecked > 1 ? "s" : ""} not yet checked`);
+  if (m.review) reasons.push(`${m.review} [REVIEW] marker${m.review > 1 ? "s" : ""} still in the text`);
+  if (m.confirm) reasons.push(`${m.confirm} [CONFIRM] marker${m.confirm > 1 ? "s" : ""} still in the text`);
+  return reasons;
 }

@@ -33,7 +33,12 @@ const NUMBER_PATTERN = /\d+(?:\.\d+)?/g;
  * We blank them out (with spaces, so positions don't shift) before looking for numbers.
  */
 const DIGIT_TERMS = /\b(SpO2|EtCO2|CO2|O2|A1c|B12|D5W|D10|D50|12-lead|COVID-19)\b/gi;
-const maskTerms = (text) => text.replace(DIGIT_TERMS, (m) => " ".repeat(m.length));
+/** Numbered-list markers at the start of a line ("1. ", "2) ") are not measurements either. */
+const LIST_MARKERS = /^(\s*)(\d+)([.)]\s)/gm;
+const maskTerms = (text) =>
+  text
+    .replace(DIGIT_TERMS, (m) => " ".repeat(m.length))
+    .replace(LIST_MARKERS, (_m, space, num, rest) => space + " ".repeat(num.length) + rest);
 
 function numbersIn(text) {
   return new Set(maskTerms(text).match(NUMBER_PATTERN) ?? []);
