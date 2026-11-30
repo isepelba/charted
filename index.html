@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clinical Dictation Assistant (Student Demo)</title>
+  <meta name="description" content="Student AI-course demo: dictate a clinical note and get a structured draft for human review. Fictional data only." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Skip link: lets keyboard and screen-reader users jump past the header. -->
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!--
+    SAFETY BANNER — always visible, at the very top.
+    role="note" exposes it to assistive technology without interrupting
+    like an alert would on every page load.
+  -->
+  <div class="safety-banner" role="note" aria-label="Safety notice">
+    <strong>Demo only.</strong> Use fictional data. Never enter real patient information.
+  </div>
+
+  <header class="app-header">
+    <h1>Clinical Dictation Assistant</h1>
+    <p class="subtitle">Dictate &rarr; AI drafts a structured note &rarr; <strong>you</strong> review and approve.</p>
+  </header>
+
+  <main id="main">
+    <!-- ───────────── STEP 1: Role and template ───────────── -->
+    <section class="card" aria-labelledby="setup-heading">
+      <h2 id="setup-heading"><span class="step-num" aria-hidden="true">1</span> Choose your role and note type</h2>
+
+      <!-- fieldset + legend groups the radio buttons so screen readers announce the question. -->
+      <fieldset class="choice-group">
+        <legend>Your role</legend>
+        <div class="choice-grid" id="role-options">
+          <!-- Filled in by app.js from templates.js -->
+        </div>
+      </fieldset>
+
+      <fieldset class="choice-group">
+        <legend>Note type</legend>
+        <div class="choice-grid" id="notetype-options">
+          <!-- Filled in by app.js whenever the role changes -->
+        </div>
+      </fieldset>
+
+      <!-- Shows which sections the AI will produce. aria-live announces changes. -->
+      <div class="template-preview" aria-live="polite">
+        <h3>Sections in this note</h3>
+        <ol id="section-preview"></ol>
+      </div>
+    </section>
+
+    <!-- ───────────── STEP 2: Dictation (built in step b) ───────────── -->
+    <section class="card" aria-labelledby="dictate-heading">
+      <h2 id="dictate-heading"><span class="step-num" aria-hidden="true">2</span> Dictate or type</h2>
+      <p class="placeholder-text">Dictation controls are added in the next build step.</p>
+    </section>
+
+    <!-- ───────────── STEP 3: Review (built in steps c–e) ───────────── -->
+    <section class="card" aria-labelledby="review-heading">
+      <h2 id="review-heading"><span class="step-num" aria-hidden="true">3</span> Review the draft</h2>
+      <div class="side-by-side">
+        <div class="panel">
+          <h3>Transcript</h3>
+          <p class="placeholder-text">Your transcript will appear here.</p>
+        </div>
+        <div class="panel">
+          <h3>Draft note</h3>
+          <p class="placeholder-text">The AI draft will appear here.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>IAI 105 student project. Not a medical device. Not for clinical use.</p>
+  </footer>
+
+  <!-- type="module" lets us use import/export between our JS files (no build tool needed). -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
