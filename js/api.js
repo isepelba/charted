@@ -5,9 +5,13 @@
  * only knows about our own server (/api/...). That's how the key stays secret.
  */
 
+import { API_BASE, NO_SERVER_CONFIGURED } from "./config.js";
+
 /** Asks the server which AI is configured and whether it's ready. */
 export async function getHealth() {
-  const res = await fetch("/api/health");
+  if (NO_SERVER_CONFIGURED) throw new Error("No server configured");
+  // The free online server "sleeps" when unused and can take up to a minute to wake up.
+  const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(75_000) });
   if (!res.ok) throw new Error("Server not reachable");
   return res.json(); // { provider, model, ready, message? }
 }
@@ -19,7 +23,7 @@ export async function getHealth() {
 export async function generateNote({ role, noteType, transcript }) {
   let res;
   try {
-    res = await fetch("/api/generate-note", {
+    res = await fetch(`${API_BASE}/api/generate-note`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ role, noteType, transcript }),
