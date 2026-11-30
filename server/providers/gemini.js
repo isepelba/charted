@@ -16,12 +16,12 @@
 
 import { NoteError } from "../errors.js";
 
-// "gemini-flash-latest" is Google's alias for the current Flash model, so the
-// app keeps working when Google releases new versions. You can pin a specific
-// model by setting GEMINI_MODEL (see the model list in Google AI Studio).
-export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
-// Used if the main model stays busy (Google returns 503 when the free tier is overloaded).
-const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest";
+// "-latest" names are Google's aliases for the current models, so the app keeps
+// working when Google releases new versions. Flash-Lite is the default because
+// it answers in seconds (important for a live demo); full Flash is the backup.
+// You can pin specific models with GEMINI_MODEL / GEMINI_FALLBACK_MODEL.
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-latest";
 const GEMINI_URL = process.env.GEMINI_URL || "https://generativelanguage.googleapis.com/v1beta/models"; // overridable for tests
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,33 +29,42 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const RETRYABLE = new Set([500, 503, 504]);
 
 /**
- * Free-tier reliability: Google sometimes answers 503 ("overloaded"). We retry
- * the main model twice with short pauses, then try the lighter fallback model
- * once, before giving up with a clear message.
+ * Free-tier reliability. Two kinds of temporary failure:
+ *   • 503 "overloaded": retry the main model once after a short pause.
+ *   • Too slow (timeout): don't wait again; switch to the backup model.
+ * If the backup model also fails, give up with a clear message. The total
+ * worst-case wait (~90 s) stays below the browser's 150 s limit.
  */
 export async function generateWithGemini(prompt) {
   if (!process.env.GEMINI_API_KEY) {
     throw new NoteError(503, "AI_PROVIDER is set to gemini, but GEMINI_API_KEY is missing.");
   }
-  const attempts = [
-    { model: GEMINI_MODEL, wait: 0 },
-    { model: GEMINI_MODEL, wait: 1500 },
-    { model: GEMINI_MODEL, wait: 4000 },
-    { model: GEMINI_FALLBACK_MODEL, wait: 1000 },
+  const plan = [
+    { model: GEMINI_MODEL, wait: 0, timeout: 45_000 },
+    { model: GEMINI_MODEL, wait: 2_000, timeout: 45_000, onlyAfterBusy: true },
+    { model: GEMINI_FALLBACK_MODEL, wait: 0, timeout: 40_000 },
   ];
-  for (const { model, wait } of attempts) {
-    if (wait) await sleep(wait);
+  let lastFailure = null; // "busy" or "slow"
+  for (const step of plan) {
+    if (step.onlyAfterBusy && lastFailure !== "busy") continue; // after a timeout, go straight to the backup
+    if (step.wait) await sleep(step.wait);
     try {
-      return await callGemini(model, prompt);
+      return await callGemini(step.model, prompt, step.timeout);
     } catch (err) {
-      if (!err.retryable) throw err; // e.g. bad key: retrying won't help
+      if (!err.retryKind) throw err; // e.g. bad key: retrying won't help
+      lastFailure = err.retryKind;
     }
   }
-  // Every attempt was busy. (The server log shows each status code.)
-  throw new NoteError(503, "Google's free AI service is busy right now. Please wait a minute and click Generate again, or try a sample case.");
+  // Every attempt failed. (The server log shows each status code.)
+  throw new NoteError(
+    503,
+    lastFailure === "slow"
+      ? "Google's free AI is responding too slowly right now. Please try again in a minute, or try a sample case."
+      : "Google's free AI service is busy right now. Please wait a minute and click Generate again, or try a sample case."
+  );
 }
 
-async function callGemini(model, { system, user, schema }) {
+async function callGemini(model, { system, user, schema }, timeoutMs) {
   let response;
   try {
     response = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
@@ -77,13 +86,18 @@ async function callGemini(model, { system, user, schema }) {
         generationConfig: {
           temperature: 0,                       // consistency over creativity
           responseMimeType: "application/json", // reply must be JSON
-          maxOutputTokens: 8192,
+          maxOutputTokens: 4096, // a note is well under this; a lower cap keeps replies fast
         },
       }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
-    if (err.name === "TimeoutError") throw new NoteError(504, "The AI took too long to respond. Please try again.");
+    if (err.name === "TimeoutError") {
+      console.error(`Gemini timeout after ${timeoutMs / 1000}s (model ${model})`);
+      const slow = new NoteError(504, "slow");
+      slow.retryKind = "slow";
+      throw slow;
+    }
     if (err instanceof NoteError) throw err;
     throw new NoteError(503, "Can't reach the Gemini API right now. Please try again.");
   }
@@ -93,7 +107,7 @@ async function callGemini(model, { system, user, schema }) {
     console.error(`Gemini error: HTTP ${response.status} (model ${model})`);
     if (RETRYABLE.has(response.status)) {
       const err = new NoteError(503, "busy");
-      err.retryable = true;
+      err.retryKind = "busy";
       throw err;
     }
     // Map common failures to plain-language messages (never expose raw API errors).
