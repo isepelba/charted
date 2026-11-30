@@ -1,0 +1,69 @@
+/**
+ * templates.js — Role and note-type definitions for the FRONTEND.
+ *
+ * Why this file exists:
+ *   Each clinical role writes different kinds of notes. Instead of hard-coding
+ *   options in the HTML, we describe them here as data. The UI is generated
+ *   from this data, so adding a new role or template means editing ONE object.
+ *
+ * Important:
+ *   The `id` values here (e.g. "emt", "chart") must match the keys used in
+ *   server/prompts.js. The frontend only shows labels and section names;
+ *   the detailed instructions for the AI live on the server in prompts.js.
+ */
+
+export const ROLES = {
+  emt: {
+    id: "emt",
+    label: "EMT / Paramedic",
+    description: "Prehospital patient care report (PCR) narrative",
+    noteTypes: {
+      chart: {
+        id: "chart",
+        label: "CHART narrative",
+        sections: ["Chief Complaint", "History", "Assessment", "Rx (Treatment)", "Transport"],
+      },
+      soap: {
+        id: "soap",
+        label: "SOAP (prehospital)",
+        sections: ["Subjective", "Objective", "Assessment", "Plan / Transport"],
+      },
+    },
+  },
+
+  nurse: {
+    id: "nurse",
+    label: "Nurse",
+    description: "Shift handoff or assessment note",
+    noteTypes: {
+      sbar: {
+        id: "sbar",
+        label: "SBAR handoff",
+        sections: ["Situation", "Background", "Assessment", "Recommendation"],
+      },
+      dar: {
+        id: "dar",
+        label: "DAR focus note",
+        sections: ["Focus", "Data", "Action", "Response"],
+      },
+    },
+  },
+
+  physician: {
+    id: "physician",
+    label: "Physician",
+    description: "Encounter / progress note",
+    noteTypes: {
+      soap: {
+        id: "soap",
+        label: "SOAP note",
+        sections: ["Subjective", "Objective", "Assessment", "Plan"],
+      },
+    },
+  },
+};
+
+/** Returns the first note type for a role (used as the default selection). */
+export function defaultNoteType(roleId) {
+  return Object.keys(ROLES[roleId].noteTypes)[0];
+}
