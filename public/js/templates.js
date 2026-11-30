@@ -21,8 +21,8 @@ export const ROLES = {
       // Listed first, so it's the default for EMTs.
       narrative: {
         id: "narrative",
-        label: "Narrative (agency template)",
-        description: "Your agency's standard narrative, from dispatch to return to service",
+        label: "SU Ambulance",
+        description: "SU Ambulance narrative template, from dispatch to return to service",
         sections: ["Narrative"],
         // A single-section note, so the preview shows its paragraph outline instead.
         outline: [

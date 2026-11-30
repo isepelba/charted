@@ -205,7 +205,7 @@ const TEMPLATES = {
     // the narrative reads naturally) but are tagged [CONFIRM], and the EMT
     // must check each one. Blanks with no dictated value get [NOT STATED].
     narrative: {
-      name: "EMS narrative (agency template)",
+      name: "SU Ambulance EMS narrative",
       format: "narrative",
       sections: [
         {
