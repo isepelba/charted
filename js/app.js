@@ -158,8 +158,36 @@ function onTemplateChanged() {
   els.authorRequired.textContent = REQUIRES_AUTHENTICATION.has(state.role)
     ? "required (NYS documentation standard)"
     : "optional";
+  // A draft written for the previous template no longer matches. Clear it so
+  // it can't be reviewed or exported under the wrong role or note type.
+  if (state.draft) clearDraft();
   updateGate();
   if (state.demoMode && state.demoLoaded && state.transcript === state.demoSampleText) loadDemoTranscript();
+}
+
+/** Removes the current draft and resets review + approval to their starting state. */
+function clearDraft() {
+  state.draft = null;
+  state.review = { flagChecked: [] };
+  state.reviewed = false;
+  const note = document.createElement("p");
+  note.className = "placeholder-text";
+  note.textContent = `Template changed to ${ROLES[state.role].label}: ${ROLES[state.role].noteTypes[state.noteType].label}. Click \u201cGenerate draft note\u201d to create a new draft.`;
+  els.draftPanel.replaceChildren(note);
+  const t = document.createElement("p");
+  t.className = "placeholder-text";
+  t.textContent = "Your transcript will appear here.";
+  els.transcriptPanel.replaceChildren(t);
+  els.reviewTools.hidden = true;
+  els.flagList.replaceChildren();
+  els.reviewedCheck.checked = false;
+  els.reviewedCheck.disabled = true;
+  els.copyBtn.disabled = true;
+  els.downloadBtn.disabled = true;
+  els.gateReason.textContent = "Generate a draft first.";
+  els.gateReason.classList.remove("is-ok");
+  els.exportStatus.textContent = "";
+  els.generateError.hidden = true;
 }
 
 els.roleOptions.addEventListener("change", (e) => {
