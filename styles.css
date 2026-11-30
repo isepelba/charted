@@ -41,6 +41,7 @@
 
   /* Accent: muted gold, used for decorative lines only (not text) */
   --gold: #b08d4a;
+  --gold-text: #7d5f24;   /* darker gold for text: 5.2:1 on cream (plain gold is decoration only) */
 
   /* Status */
   --warning-bg: #f8ecd0;
@@ -72,6 +73,7 @@
     --primary-text: #1a1713;
     --primary-soft: #342d22;
     --gold: #c9a764;
+    --gold-text: #d9be86;
     --warning-bg: #33291a;
     --warning-border: #c9a764;
     --warning-text: #f3dfb5;
@@ -741,3 +743,31 @@ mark {
 .sources li + li { margin-top: 0.35rem; }
 .sources { color: var(--text-muted); }
 .app-footer a { color: var(--primary); }
+
+/* ── Purpose statement (top of page) ── */
+.purpose {
+  margin: 0 0 1.5rem;
+  padding: 0 0.25rem;
+  text-align: center;
+}
+.purpose-heading {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--gold-text);
+}
+.purpose p {
+  max-width: 46rem;
+  margin: 0 auto;
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+.purpose .purpose-tagline {
+  margin-top: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-style: italic;
+}

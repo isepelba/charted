@@ -110,7 +110,7 @@ function renderRoles() {
 function renderNoteTypes() {
   els.noteTypeOptions.replaceChildren(
     ...Object.values(ROLES[state.role].noteTypes).map((nt) =>
-      makeChoice({ name: "noteType", value: nt.id, title: nt.label, checked: nt.id === state.noteType })
+      makeChoice({ name: "noteType", value: nt.id, title: nt.label, description: nt.description, checked: nt.id === state.noteType })
     )
   );
 }
