@@ -22,6 +22,7 @@ export const ROLES = {
       narrative: {
         id: "narrative",
         label: "Narrative (agency template)",
+        description: "Your agency's standard narrative, from dispatch to return to service",
         sections: ["Narrative"],
         // A single-section note, so the preview shows its paragraph outline instead.
         outline: [
@@ -35,11 +36,13 @@ export const ROLES = {
       chart: {
         id: "chart",
         label: "CHART narrative",
+        description: "Chief complaint, History, Assessment, Rx (treatment), Transport",
         sections: ["Chief Complaint", "History", "Assessment", "Rx (Treatment)", "Transport"],
       },
       soap: {
         id: "soap",
         label: "SOAP (prehospital)",
+        description: "Subjective, Objective, Assessment, Plan",
         sections: ["Subjective", "Objective", "Assessment", "Plan / Transport"],
       },
     },
@@ -53,11 +56,13 @@ export const ROLES = {
       sbar: {
         id: "sbar",
         label: "SBAR handoff",
+        description: "Situation, Background, Assessment, Recommendation",
         sections: ["Situation", "Background", "Assessment", "Recommendation"],
       },
       dar: {
         id: "dar",
         label: "DAR focus note",
+        description: "Data, Action, Response (organized around one focus)",
         sections: ["Focus", "Data", "Action", "Response"],
       },
     },
@@ -71,6 +76,7 @@ export const ROLES = {
       soap: {
         id: "soap",
         label: "SOAP note",
+        description: "Subjective, Objective, Assessment, Plan",
         sections: ["Subjective", "Objective", "Assessment", "Plan"],
       },
     },
