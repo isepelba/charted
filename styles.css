@@ -179,6 +179,7 @@ main,
   margin: 0;
   font-size: clamp(1.9rem, 5vw, 2.6rem);
   font-weight: 600;
+  letter-spacing: 0.08em; /* a little extra spacing makes all-caps look refined */
 }
 .subtitle { margin: 0.1rem 0 0; color: var(--text-muted); font-style: italic; }
 /* Thin gold rule under the header */
@@ -791,3 +792,13 @@ sup a { color: var(--primary); text-decoration: none; font-size: 0.8em; }
 .sources { padding-left: 1.6rem; color: var(--text); font-size: 1rem; }
 .sources a { color: var(--primary); word-break: break-word; }
 .sources li:target { background: var(--warning-bg); }
+
+/* "Charted" inside the purpose heading: deep navy and bold so it stands out from the gold label. */
+.purpose-heading .brand-word {
+  color: var(--primary);
+  font-weight: 700;
+}
+@media (prefers-color-scheme: dark) {
+  /* In dark mode the brand color is gold, so use bright text instead for contrast. */
+  .purpose-heading .brand-word { color: var(--text); }
+}
