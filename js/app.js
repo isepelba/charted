@@ -13,6 +13,8 @@
 
 import { ROLES, defaultNoteType } from "./templates.js";
 import { createDictation, isSpeechSupported } from "./dictation.js";
+import * as api from "./api.js";
+import { renderTranscript, renderDraft } from "./review.js";
 
 // ── Single source of truth for the session ──────────────────────────────
 const state = {
@@ -40,6 +42,12 @@ const els = {
   interimText: document.getElementById("interim-text"),
   clearTranscriptBtn: document.getElementById("clear-transcript-btn"),
   wordCount: document.getElementById("word-count"),
+  // AI generation (step c)
+  generateBtn: document.getElementById("generate-btn"),
+  aiStatus: document.getElementById("ai-status"),
+  generateError: document.getElementById("generate-error"),
+  transcriptPanel: document.getElementById("transcript-panel"),
+  draftPanel: document.getElementById("draft-panel"),
 };
 
 /**
@@ -148,6 +156,7 @@ function syncTranscript() {
   state.transcript = els.transcriptInput.value;
   const words = state.transcript.trim().split(/\s+/).filter(Boolean).length;
   els.wordCount.textContent = `${words} word${words === 1 ? "" : "s"}`;
+  updateGenerateButton();
 }
 
 /** Adds a finalized speech chunk to the end of the transcript. */
@@ -202,11 +211,72 @@ els.clearTranscriptBtn.addEventListener("click", () => {
   els.transcriptInput.focus();
 });
 
+// ── AI generation (step c) ──────────────────────────────────────────────
+
+let isGenerating = false;
+
+/** The Generate button only works when there's a transcript and no request in flight. */
+function updateGenerateButton() {
+  els.generateBtn.disabled = isGenerating || !state.transcript.trim();
+}
+
+/** Asks the server which AI is configured and shows it next to the button. */
+async function showAiStatus() {
+  try {
+    const h = await api.getHealth();
+    const label = h.provider === "claude" ? "Claude (cloud)" : "Local AI";
+    els.aiStatus.textContent = h.ready ? `${label} ready: ${h.model}` : `${label} not ready. ${h.message}`;
+    els.aiStatus.classList.toggle("is-ready", h.ready);
+    els.aiStatus.classList.toggle("is-problem", !h.ready);
+  } catch {
+    // Page opened without our Node server (e.g. a plain static server).
+    els.aiStatus.textContent = "AI server not running. Start it with: npm start";
+    els.aiStatus.classList.add("is-problem");
+  }
+}
+
+function setGenerating(on) {
+  isGenerating = on;
+  els.draftPanel.setAttribute("aria-busy", String(on));
+  if (on) {
+    const spinner = document.createElement("span");
+    spinner.className = "spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    els.generateBtn.replaceChildren(spinner, " Drafting note…");
+  } else {
+    els.generateBtn.textContent = "Generate draft note";
+  }
+  updateGenerateButton();
+}
+
+els.generateBtn.addEventListener("click", async () => {
+  els.generateError.hidden = true;
+  // Freeze a copy of what's being sent, so the side-by-side view shows
+  // exactly the transcript the AI saw (even if the box is edited later).
+  const sentTranscript = state.transcript.trim();
+  renderTranscript(els.transcriptPanel, sentTranscript);
+  setGenerating(true);
+
+  try {
+    const result = await api.generateNote({ role: state.role, noteType: state.noteType, transcript: sentTranscript });
+    state.draft = result.note;
+    state.reviewed = false;
+    renderDraft(els.draftPanel, result.note);
+    els.draftPanel.closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    els.generateError.textContent = err.message;
+    els.generateError.hidden = false;
+  } finally {
+    setGenerating(false);
+  }
+});
+
 // ── Start-up ────────────────────────────────────────────────────────────
 renderRoles();
 renderNoteTypes();
 renderSectionPreview();
 syncTranscript();
+showAiStatus();
 
 // Exported so later modules (dictation, review, export) can share the same state.
 export { state };
