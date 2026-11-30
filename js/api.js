@@ -27,9 +27,14 @@ export async function generateNote({ role, noteType, transcript }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ role, noteType, transcript }),
+      signal: AbortSignal.timeout(150_000), // cold start (up to ~1 min) + AI drafting time
     });
   } catch {
-    throw new Error("Can't reach the server. Is it still running in Terminal?");
+    throw new Error(
+      API_BASE
+        ? "Can't reach the live AI server. The free server may still be waking up (this can take up to a minute). Please wait a moment and click Generate again."
+        : "Can't reach the server. Is it still running in Terminal?"
+    );
   }
 
   const data = await res.json().catch(() => ({}));

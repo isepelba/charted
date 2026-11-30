@@ -154,13 +154,13 @@
         <!-- Shows which AI is configured (e.g. "Local AI ready: gemma3:12b"). -->
         <p class="ai-status" id="ai-status" role="status">Checking AI…</p>
       </div>
+      <!-- Messages and errors from Generate appear right under the button, so they're never missed. -->
+      <p class="status-box is-error generate-message" id="generate-error" role="alert" hidden></p>
     </section>
 
     <!-- ───────────── STEP 3: Review (built in steps c–e) ───────────── -->
     <section class="card" aria-labelledby="review-heading">
       <h2 id="review-heading"><span class="step-num" aria-hidden="true">3</span> Review the draft</h2>
-      <!-- Errors from generation are announced to screen readers. -->
-      <p class="status-box is-error" id="generate-error" role="alert" hidden></p>
 
       <div class="side-by-side">
         <div class="panel">
