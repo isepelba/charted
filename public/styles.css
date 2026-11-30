@@ -58,30 +58,33 @@
   --tap: 48px;               /* minimum touch-target size */
 }
 
-/* Dark mode follows the operating-system setting: warm espresso tones. */
+/* Dark mode follows the operating-system setting: the mirror image of light
+   mode. Deep navy background, cream text, cream buttons with navy text,
+   and the same gold accents. All text pairs meet WCAG AA contrast. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1a1713;
-    --bg-accent: #241f18;
-    --surface: #221e19;
-    --surface-2: #2a251f;
-    --border: #3d362c;
-    --text: #f1eadc;
-    --text-muted: #c2b6a1;
-    --primary: #d9be86;
-    --primary-hover: #e8d2a3;
-    --primary-text: #1a1713;
-    --primary-soft: #342d22;
+    --bg: #111c33;            /* deep navy */
+    --bg-accent: #1a2a4a;
+    --surface: #17243f;       /* cards: slightly lighter navy */
+    --surface-2: #1d2c4b;
+    --border: #34476d;
+    --text: #f4ecdc;          /* cream: ~14:1 on the navy background */
+    --text-muted: #cbbfa6;
+    --primary: #f4ecdc;       /* cream buttons... */
+    --primary-hover: #fffaf0;
+    --primary-text: #17243f;  /* ...with navy text */
+    --primary-soft: #243659;
     --gold: #c9a764;
-    --gold-text: #d9be86;
-    --warning-bg: #33291a;
+    --gold-text: #dcc28c;
+    --warning-bg: #2e2f3a;
     --warning-border: #c9a764;
     --warning-text: #f3dfb5;
-    --danger: #f08b80;
-    --success: #8fcf98;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+    --danger: #ff9e94;
+    --success: #8fd6a0;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.3);
   }
 }
+
 
 * { box-sizing: border-box; }
 
@@ -379,8 +382,8 @@ main,
 }
 .btn-mic[aria-pressed="true"],
 .btn-mic[aria-pressed="true"]:hover {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: #a83232;      /* fixed red so white text stays readable in both modes */
+  border-color: #a83232;
   color: #fff;
 }
 .btn-mic[aria-pressed="true"] .mic-dot {
@@ -617,10 +620,11 @@ mark {
 .mark-review  { background: #fde2c8; color: #7a2e00; outline: 1px solid #c2652a; white-space: normal; }
 .mark-confirm { background: #dfe6f2; color: #1f3561; outline: 1px solid #5b72a3; }
 @media (prefers-color-scheme: dark) {
-  .mark-missing { background: #3a342b; color: #e9dfcc; outline-color: #8a7c66; }
-  .mark-review  { background: #4a2a14; color: #ffd2b0; outline-color: #c2652a; }
-  .mark-confirm { background: #22304a; color: #cddcf7; outline-color: #7f97c9; }
+  .mark-missing { background: #2a3858; color: #e9dfcc; outline-color: #8f9bb8; }
+  .mark-review  { background: #4a2f24; color: #ffd2b0; outline-color: #e08a56; }
+  .mark-confirm { background: #24406b; color: #d6e4ff; outline-color: #8aa6dd; }
 }
+
 
 .marker-legend {
   list-style: none;
