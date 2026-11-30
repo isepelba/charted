@@ -4,7 +4,7 @@
 
 > ⚠️ Use fictional data only. **Never enter real patient information.** Not a medical device.
 
-- **Online demo (demo mode, no live AI):** https://isepelba.github.io/clinical-dictation-assistant/
+- **Online version (live AI via Gemini free tier):** https://isepelba.github.io/clinical-dictation-assistant/
 - **Live version:** runs on your own computer with a free local AI model (instructions below).
 
 ## What it does

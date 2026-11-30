@@ -9,7 +9,7 @@
  * e.g. "https://charted-abcd.onrender.com" (no slash at the end).
  * If LIVE_API_URL is empty, the GitHub Pages copy runs in demo mode.
  */
-export const LIVE_API_URL = "";
+export const LIVE_API_URL = "https://charted-2ebp.onrender.com";
 
 const isGitHubPages = location.hostname.endsWith("github.io");
 export const API_BASE = isGitHubPages ? LIVE_API_URL : "";
