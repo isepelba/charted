@@ -821,3 +821,5 @@ sup a { color: var(--primary); text-decoration: none; font-size: 0.8em; }
   color: var(--warning-text);
   border-color: var(--warning-border);
 }
+
+.generate-message { margin: 1rem 0 0; }

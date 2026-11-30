@@ -266,12 +266,12 @@ function loadDemoTranscript() {
 
 els.loadSampleBtn.addEventListener("click", loadDemoTranscript);
 
-function setDemoMode(on) {
+function setDemoMode(on, { keepText = false } = {}) {
   state.demoMode = on;
   els.demoToggle.checked = on;
   if (on) {
     if (els.micBtn.getAttribute("aria-pressed") === "true") dictation?.stop();
-    els.transcriptInput.value = "";
+    if (!keepText) els.transcriptInput.value = "";
     state.demoLoaded = false;
     els.loadSampleBtn.textContent = "Load sample case";
     els.loadSampleBtn.hidden = false;
@@ -343,6 +343,7 @@ function showGenerateMessage(text, isError) {
   els.generateError.classList.toggle("is-error", isError);
   els.generateError.classList.toggle("is-info", !isError);
   els.generateError.hidden = false;
+  els.generateError.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 els.generateBtn.addEventListener("click", async () => {
@@ -357,7 +358,6 @@ els.generateBtn.addEventListener("click", async () => {
         : "Live AI drafting isn't available in this online demo. It runs on the presenter's own computer. To see how a draft and review work, click \u201cLoad sample case\u201d above.",
       false
     );
-    els.generateError.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   // Freeze a copy of what's being sent, so the side-by-side view shows
@@ -484,7 +484,7 @@ syncTranscript();
     els.demoToggle.disabled = true;
     els.demoToggle.closest(".switch").hidden = true; // a locked switch is confusing
     $("online-demo-label").hidden = false;
-    setDemoMode(true);
+    setDemoMode(true, { keepText: true }); // never wipe what the visitor already typed
   }
   showAiStatus();
 })();
