@@ -114,9 +114,9 @@ function renderNoteTypes() {
 
 /** Shows which sections the chosen template will contain. */
 function renderSectionPreview() {
-  const { sections } = ROLES[state.role].noteTypes[state.noteType];
+  const { sections, outline } = ROLES[state.role].noteTypes[state.noteType];
   els.sectionPreview.replaceChildren(
-    ...sections.map((s) => {
+    ...(outline || sections).map((s) => {
       const li = document.createElement("li");
       li.textContent = s;
       return li;

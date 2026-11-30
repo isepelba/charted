@@ -76,10 +76,17 @@ a dangerous drug being given). So accuracy matters far more than completeness or
      stays "BP described as high, value [NOT STATED]"; never invent a number.
 
 2. Mark missing information with the exact text [NOT STATED].
-   - Each section below lists required elements. For every required element
-     that the transcript does not mention, write "<element>: [NOT STATED]".
+   - Each section below lists required elements. Check every one against the transcript.
+   - If the template has a blank for it inside a sentence, put [NOT STATED] in the blank
+     (e.g. "care was transferred to RN [NOT STATED]").
+   - Otherwise, end the section with one line listing what is missing:
+     "[NOT STATED]: allergies, current medications, last oral intake."
+     This keeps the note readable instead of turning it into a checklist.
    - Also list each missing required element in the "not_stated" array.
    - If a whole section has no information, its content is just "[NOT STATED]".
+
+   Include every clinically relevant detail that WAS dictated. Do not summarize
+   details away; a detail left out of the record is lost to the next clinician.
 
 3. Flag anything uncertain with an inline [REVIEW: reason] marker, and add it to "flags".
    Keep the words as they were heard, then add the marker right after them. Flag:
@@ -126,7 +133,7 @@ const ROLE_PROFILES = {
     persona:
       "You are a documentation assistant for EMTs and paramedics writing a prehospital patient care report (PCR) narrative.",
     vocabulary: `
-- Use concise, field-report style: past tense, third person ("Pt found sitting upright...").
+- Write in complete sentences: past tense, third person ("Patient was found sitting upright...").
 - Standard EMS abbreviations are fine: pt, y/o, c/o, Hx, Rx, BP, HR, RR, SpO2, BGL, GCS, ALS, BLS, IV, IO, PO, SL, ETA.
 - Keep times exactly as stated and in chronological order; never estimate a time.
 - Record interventions together with the patient's response to them, if stated.`,
@@ -166,6 +173,86 @@ const ROLE_PROFILES = {
 
 const TEMPLATES = {
   emt: {
+    // ── Narrative template supplied by a working EMT (the project author) ──
+    // This is a "fill-in-the-blanks" template: the model follows the agency's
+    // standard wording and fills each blank from the dictation.
+    //
+    // KEY ETHICAL DESIGN DECISION: boilerplate sentences.
+    // Templates like this contain routine sentences ("arrived on scene without
+    // incident or delay", "all appropriate buckles were secured"). If the AI
+    // always writes them, the chart claims things happened that nobody said
+    // happened. That is documentation of care that may not have occurred.
+    // So: routine sentences the EMT did NOT dictate are still included (so
+    // the narrative reads naturally) but are tagged [CONFIRM], and the EMT
+    // must check each one. Blanks with no dictated value get [NOT STATED].
+    narrative: {
+      name: "EMS narrative (agency template)",
+      format: "narrative",
+      sections: [
+        {
+          heading: "Narrative",
+          guidance:
+            "One chronological narrative from dispatch to return to service, written in paragraphs following the agency template below.",
+          required: [
+            "Unit number (SUA_)",
+            "Dispatch priority",
+            "Age",
+            "Gender",
+            "Chief complaint",
+            "How the patient was found",
+            "Other agencies on scene (DPS/AMR/Fire)",
+            "Patient statement",
+            "Vital signs",
+            "Transport priority and destination, OR refusal",
+            "Receiving RN (if transported)",
+            "SUID",
+          ],
+        },
+      ],
+      templateText: `SUA[unit] was dispatched priority [priority] to the listed address for a [age], [gender], [chief complaint]. SUA[unit] responded and arrived on scene without incident or delay. Upon arrival patient was found [how/where found]. [State whether DPS/AMR/Fire was on scene.] Patient was speaking, indicating an open and patent airway. Airway, breathing, and circulation appeared intact.
+
+Patient stated [patient statement]. Bystanders stated [bystander statement]. Vitals were assessed as listed. Patient was assisted onto the stretcher and all appropriate buckles were secured. Patient was moved to the ambulance without incident or delay.
+
+[ONLY IF ALS WAS INVOLVED:] AMR paramedic [name] arrived on scene. SUA[unit] assisted [name] to the best of ability. See AMR Run# [number] for ALS interventions.
+
+[IF TRANSPORTED:] SUA[unit] transported priority [priority] to the listed hospital. Throughout transport patient was continuously reassessed. Vitals were reassessed as listed. SUA[unit] arrived at the hospital without incident or delay. SUA moved patient into the hospital on the stretcher. Patient was assisted onto the hospital bed and care was transferred to RN [name].
+
+[IF REFUSAL INSTEAD OF TRANSPORT:] Patient denied transport to the hospital. Patient was advised of the risk of refusing transport and was advised to call back if anything changed and to seek follow-up care. Patient signed the NYS refusal form and [bystander/DPS] signed as a witness. [State whether patient was assisted back to their home.]
+
+SUA[unit] returned to service without incident or delay.
+
+SUID: [SUID]`,
+      templateRules: `
+How to use this template:
+- Keep the agency's wording and paragraph order. Fill each [bracketed blank] with what was dictated.
+- A blank that was not dictated becomes [NOT STATED]. Never invent a unit number, priority, name, run number, or SUID.
+- Routine sentences (e.g. "without incident or delay", "buckles were secured", "continuously reassessed",
+  "Airway, breathing, and circulation appeared intact") may only be written as plain fact if the
+  dictation supports them. If the dictation does not mention them, still include the sentence but put
+  [CONFIRM] right after it, and add one flag per [CONFIRM] with category "template_assumption".
+  The EMT must confirm these actually happened before signing.
+- "Patient was speaking, indicating an open and patent airway" is supported only if the patient was
+  dictated as speaking or a patient statement was dictated; otherwise tag it [CONFIRM].
+- If vital signs were dictated, write them out right after "Vitals were assessed" (e.g. "Vitals were
+  assessed: BP 118/76, HR 92."). If none were dictated, write "Vitals: [NOT STATED]."
+- Leave out "Bystanders stated" if no bystander statement was dictated.
+- Include the ALS paragraph only if ALS/AMR involvement was dictated.
+- Use the transport paragraph OR the refusal paragraph, whichever was dictated. If neither was
+  dictated, write "Disposition (transport or refusal): [NOT STATED]." in that place.
+- Add any other dictated details (history, exam findings, treatments, times) in the paragraph where
+  they happened chronologically. Document everything from the start of the call to the end.`,
+      // A fully FICTIONAL worked example ("few-shot prompting"). Small models
+      // follow a format far more reliably after seeing one example. The
+      // details are invented and must never be copied; verify.js would flag
+      // any copied number that isn't in the real transcript.
+      example: {
+        transcript:
+          "unit 2 priority 2 for a 19 year old female ankle injury. found sitting on the steps outside the library, DPS on scene. she said she rolled her right ankle going down the stairs about 20 minutes ago, denies hitting her head. BP 118 over 76 pulse 92. transported priority 3, care to RN Patel.",
+        output:
+          "SUA2 was dispatched priority 2 to the listed address for a 19 y/o female with a right ankle injury. SUA2 responded and arrived on scene without incident or delay. [CONFIRM] Upon arrival patient was found sitting on the steps outside the library. DPS was on scene. Patient was speaking, indicating an open and patent airway. Airway, breathing, and circulation appeared intact. [CONFIRM]\n\nPatient stated she rolled her right ankle going down the stairs approximately 20 minutes prior to EMS arrival and denied hitting her head. Vitals were assessed: BP 118/76, HR 92. Patient was assisted onto the stretcher and all appropriate buckles were secured. [CONFIRM] Patient was moved to the ambulance without incident or delay. [CONFIRM]\n\nSUA2 transported priority 3 to the listed hospital. Throughout transport patient was continuously reassessed. [CONFIRM] Vitals were reassessed as listed. [CONFIRM] SUA2 arrived at the hospital without incident or delay. [CONFIRM] SUA moved patient into the hospital on the stretcher. [CONFIRM] Patient was assisted onto the hospital bed and care was transferred to RN Patel.\n\nSUA2 returned to service without incident or delay. [CONFIRM]\n\nSUID: [NOT STATED]",
+      },
+    },
+
     chart: {
       name: "CHART prehospital narrative",
       sections: [
@@ -341,7 +428,7 @@ export const NOTE_SCHEMA = {
           reason: { type: "string", description: "Short explanation of why it needs review." },
           category: {
             type: "string",
-            enum: ["unclear_audio", "medication_name", "dose_or_unit", "number", "contradiction", "ambiguous", "other"],
+            enum: ["unclear_audio", "medication_name", "dose_or_unit", "number", "contradiction", "ambiguous", "template_assumption", "other"],
           },
         },
         required: ["excerpt", "reason", "category"],
@@ -362,8 +449,9 @@ const OUTPUT_FORMAT = `
 <output_format>
 Return JSON matching the provided schema:
 - "sections": exactly the sections listed in the template, in the same order, with the same headings.
-  Write each section's content as clear prose or short lines. Plain text only, no markdown.
-- "flags": one entry for each [REVIEW: ...] marker you placed, quoting the exact words that need review.
+  Write each section's content as a narrative in complete sentences, the way a clinician would write it,
+  not as a list of "label: value" lines. Use a blank line between paragraphs. Plain text only, no markdown.
+- "flags": one entry for each [REVIEW: ...] or [CONFIRM] marker you placed, quoting the exact words that need review.
 - "not_stated": each required element you marked [NOT STATED], written as "<Section>: <element>".
 </output_format>`;
 
@@ -389,7 +477,23 @@ function describeTemplate(template) {
         `${i + 1}. ${s.heading}\n   What belongs here: ${s.guidance}\n   Required elements: ${s.required.join("; ")}`
     )
     .join("\n\n");
-  return `<template name="${template.name}">\n${sectionText}\n</template>`;
+
+  const parts = [`<template name="${template.name}">\n${sectionText}\n</template>`];
+
+  // Fill-in-the-blanks templates (e.g. the agency EMS narrative) add their
+  // exact wording, their own rules, and a worked example.
+  if (template.templateText) {
+    parts.push(`<agency_template>\n${template.templateText}\n</agency_template>`);
+    parts.push(`<template_rules>${template.templateRules}\n</template_rules>`);
+  }
+  if (template.example) {
+    parts.push(
+      `<example>\nThis example is entirely fictional. It shows the FORMAT only; never copy its facts.\n` +
+        `<example_transcript>\n${template.example.transcript}\n</example_transcript>\n` +
+        `<example_narrative>\n${template.example.output}\n</example_narrative>\n</example>`
+    );
+  }
+  return parts.join("\n\n");
 }
 
 /**

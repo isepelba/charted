@@ -13,7 +13,8 @@
  *      transcript. A number the transcript doesn't contain (a vital sign,
  *      a dose, a time) is exactly the kind of fabrication that harms
  *      patients, so it gets flagged.
- *   3. Flag consistency: every inline [REVIEW: ...] marker shows up in the flags list.
+ *   3. Flag consistency: every inline [REVIEW: ...] marker shows up in the
+ *      flags list, and every [CONFIRM] (an undictated template sentence) is flagged.
  *
  *   Each flag is tagged with a `source`: "model" (the AI flagged it) or
  *   "verifier" (this code caught it). The UI shows the difference.
@@ -24,11 +25,18 @@
  *   because an extra flag costs seconds and a missed fabrication could cost much more.
  */
 
-/** Finds standalone numbers like 54, 0.5, 120 (but not the "2" in "SpO2"). */
-const NUMBER_PATTERN = /(?<![A-Za-z])\d+(?:\.\d+)?/g;
+/** Finds numbers like 54, 0.5, 120, including the "4" in a unit name like "SUA4". */
+const NUMBER_PATTERN = /\d+(?:\.\d+)?/g;
+
+/**
+ * Medical terms that contain digits but aren't measurements (SpO2, EtCO2, ...).
+ * We blank them out (with spaces, so positions don't shift) before looking for numbers.
+ */
+const DIGIT_TERMS = /\b(SpO2|EtCO2|CO2|O2|A1c|B12|D5W|D10|D50|12-lead|COVID-19)\b/gi;
+const maskTerms = (text) => text.replace(DIGIT_TERMS, (m) => " ".repeat(m.length));
 
 function numbersIn(text) {
-  return new Set(text.match(NUMBER_PATTERN) ?? []);
+  return new Set(maskTerms(text).match(NUMBER_PATTERN) ?? []);
 }
 
 /** A few characters of surrounding text, so the user can find the number. */
@@ -76,7 +84,7 @@ export function verifyNote(note, transcript, headings) {
   // ── 2. Number check ─────────────────────────────────────────────────
   const transcriptNumbers = numbersIn(transcript);
   for (const section of sections) {
-    for (const match of section.content.matchAll(NUMBER_PATTERN)) {
+    for (const match of maskTerms(section.content).matchAll(NUMBER_PATTERN)) {
       if (!transcriptNumbers.has(match[0])) {
         flags.push({
           excerpt: contextAround(section.content, match.index, match[0].length),
@@ -98,6 +106,20 @@ export function verifyNote(note, transcript, headings) {
         flags.push({ excerpt: contextAround(section.content, match.index, 0), reason, category: "other", source: "verifier" });
       }
     }
+  }
+
+  // Every [CONFIRM] (routine template sentence that wasn't dictated) must be
+  // reviewed. If the model listed fewer flags than markers, add one reminder.
+  const confirmCount = sections.reduce((n, s) => n + (s.content.match(/\[CONFIRM\]/g) ?? []).length, 0);
+  const confirmFlags = flags.filter((f) => f.category === "template_assumption").length;
+  if (confirmCount > confirmFlags) {
+    flags.push({
+      excerpt: `${confirmCount} sentence(s) marked [CONFIRM]`,
+      reason:
+        "These are standard template sentences that were not in the dictation. Confirm each one actually happened, or delete it, before signing.",
+      category: "template_assumption",
+      source: "verifier",
+    });
   }
 
   return { sections, flags, not_stated: [...new Set(notStated)] };
