@@ -61,6 +61,9 @@ app.post("/api/generate-note", async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Charted is running at http://localhost:${PORT}`);
+  // Chrome, Edge and Firefox treat any "*.localhost" name as this computer,
+  // so http://charted.localhost works with no extra setup.
+  const portPart = String(PORT) === "80" ? "" : `:${PORT}`;
+  console.log(`Charted is running at http://charted.localhost${portPart}`);
   console.log(`AI provider: ${PROVIDER} (model: ${MODEL})`);
 });
