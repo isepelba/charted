@@ -116,19 +116,35 @@
         <button type="button" class="btn" id="clear-transcript-btn">Clear transcript</button>
         <span class="word-count" id="word-count" aria-live="polite">0 words</span>
       </div>
+
+      <div class="generate-row">
+        <button type="button" class="btn btn-primary btn-generate" id="generate-btn" disabled>
+          Generate draft note
+        </button>
+        <!-- Shows which AI is configured (e.g. "Local AI ready: gemma3:12b"). -->
+        <p class="ai-status" id="ai-status" role="status">Checking AI…</p>
+      </div>
     </section>
 
     <!-- ───────────── STEP 3: Review (built in steps c–e) ───────────── -->
     <section class="card" aria-labelledby="review-heading">
       <h2 id="review-heading"><span class="step-num" aria-hidden="true">3</span> Review the draft</h2>
+      <!-- Errors from generation are announced to screen readers. -->
+      <p class="status-box is-error" id="generate-error" role="alert" hidden></p>
+
       <div class="side-by-side">
         <div class="panel">
           <h3>Transcript</h3>
-          <p class="placeholder-text">Your transcript will appear here.</p>
+          <div id="transcript-panel">
+            <p class="placeholder-text">Your transcript will appear here.</p>
+          </div>
         </div>
         <div class="panel">
-          <h3>Draft note</h3>
-          <p class="placeholder-text">The AI draft will appear here.</p>
+          <h3>Draft note <span class="ai-badge">AI draft: verify everything</span></h3>
+          <!-- aria-busy tells screen readers the content is loading. -->
+          <div id="draft-panel" aria-live="polite" aria-busy="false">
+            <p class="placeholder-text">The AI draft will appear here.</p>
+          </div>
         </div>
       </div>
     </section>
