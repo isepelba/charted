@@ -13,6 +13,8 @@ services:
         value: gemini
       - key: GEMINI_MODEL
         value: gemini-flash-latest
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-flash-lite-latest
       - key: GEMINI_API_KEY
         sync: false          # Render asks you to paste this secret; it is never stored in GitHub
       - key: ALLOWED_ORIGINS
