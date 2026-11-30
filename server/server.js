@@ -61,6 +61,6 @@ app.post("/api/generate-note", async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Clinical Dictation Assistant running at http://localhost:${PORT}`);
+  console.log(`Charted is running at http://localhost:${PORT}`);
   console.log(`AI provider: ${PROVIDER} (model: ${MODEL})`);
 });
