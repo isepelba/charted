@@ -130,7 +130,7 @@ export const DEMO_CASES = {
       "sections": [
         {
           "heading": "Situation",
-          "content": "Ana Ruiz, Room 412, post-op day 1 after right knee replacement, now with a low-grade temperature of 100.4 and HR 102."
+          "content": "Date/time of note: [NOT STATED]. Ana Ruiz, Room 412, post-op day 1 after right knee replacement, now with a low-grade temperature of 100.4 and HR 102."
         },
         {
           "heading": "Background",
@@ -159,7 +159,9 @@ export const DEMO_CASES = {
           "source": "model"
         }
       ],
-      "not_stated": []
+      "not_stated": [
+        "Situation: Date and time of note"
+      ]
     }
   },
   "nurse.dar": {
@@ -168,7 +170,7 @@ export const DEMO_CASES = {
       "sections": [
         {
           "heading": "Focus",
-          "content": "Acute pain."
+          "content": "Acute pain.\n[NOT STATED]: date and time of note."
         },
         {
           "heading": "Data",
@@ -185,6 +187,7 @@ export const DEMO_CASES = {
       ],
       "flags": [],
       "not_stated": [
+        "Focus: Date and time of note",
         "Action: Provider notified"
       ]
     }
@@ -195,7 +198,7 @@ export const DEMO_CASES = {
       "sections": [
         {
           "heading": "Subjective",
-          "content": "58 y/o male presents for follow-up of hypertension. Reports adherence to lisinopril 20 [REVIEW: unit not stated] daily. Endorses occasional morning headaches. Denies chest pain and shortness of breath. Home BP readings approximately 150s/90s.\n[NOT STATED]: allergies, past medical history beyond hypertension."
+          "content": "58 y/o male presents for follow-up of hypertension. Reports adherence to lisinopril 20 [REVIEW: unit not stated] daily. Endorses occasional morning headaches. Denies chest pain and shortness of breath. Home BP readings approximately 150s/90s.\n[NOT STATED]: date and time of encounter, allergies, past medical history beyond hypertension."
         },
         {
           "heading": "Objective",
@@ -225,6 +228,7 @@ export const DEMO_CASES = {
         }
       ],
       "not_stated": [
+        "Subjective: Date and time of encounter",
         "Subjective: Allergies"
       ]
     }

@@ -128,6 +128,25 @@ a dangerous drug being given). So accuracy matters far more than completeness or
 // Matching each profession's conventions makes the draft easier to review,
 // and a draft that is easy to review gets reviewed properly.
 
+// New York State documentation standard, applied to the nurse and physician
+// profiles. Sources: NY Education Law §6530(32) (physicians) and 8 NYCRR
+// 29.2(a)(3) (all licensed health professions, including nursing) require a
+// record that "accurately reflects the evaluation and treatment of the
+// patient"; 10 NYCRR 405.10 requires hospital record entries to be legible,
+// complete and authenticated; 42 CFR 482.24 adds dated and timed.
+// Authentication (name + credentials) is enforced in the UI at approval.
+const NYS_STANDARD = `
+- Follow New York State documentation standards: the note must accurately reflect the
+  evaluation and treatment of the patient, and nothing more. Document only what was
+  actually assessed, observed, said, or done according to the transcript.
+- Every entry must be dated and timed. Record the date and time of the encounter or
+  assessment if dictated; if not, mark it [NOT STATED]. Record the time of every
+  medication, intervention, notification, and reassessment that was dictated.
+- Write legibly and completely: full sentences, standard terminology, no ambiguous shorthand.
+- Keep the patient's own words in quotation marks when they were dictated as a quote.
+- Never write a late entry, a correction, or a signature on the clinician's behalf. The
+  clinician authenticates the note (name and credentials) when approving it.`;
+
 const ROLE_PROFILES = {
   emt: {
     persona:
@@ -147,7 +166,7 @@ const ROLE_PROFILES = {
   not interpretations ("pt in a lot of pain").
 - Common nursing abbreviations are fine: pt, VS, I&O, PRN, NPO, IV, PO, ADLs, HOB, SCDs.
 - Emphasize what the next nurse needs to know: changes, pending items, safety concerns.
-- Record the patient's response to each intervention, if stated.`,
+- Record the patient's response to each intervention, if stated.${NYS_STANDARD}`,
   },
 
   physician: {
@@ -158,7 +177,7 @@ const ROLE_PROFILES = {
 - Standard abbreviations are fine: HPI, ROS, PMH, PSH, FHx, SHx, PE, BID, TID, PRN.
 - Present the assessment as the physician's stated impressions in a numbered problem list.
   Do not add problems, differentials, or reasoning the physician did not say.
-- Keep the plan as the physician's stated actions, organized by problem where possible.`,
+- Keep the plan as the physician's stated actions, organized by problem where possible.${NYS_STANDARD}`,
   },
 };
 
@@ -317,7 +336,7 @@ How to use this template:
         {
           heading: "Situation",
           guidance: "Who the patient is and what is happening right now, in one or two sentences.",
-          required: ["Patient identifier (fictional name/room)", "Current concern or reason for note"],
+          required: ["Date and time of note", "Patient identifier (fictional name/room)", "Current concern or reason for note"],
         },
         {
           heading: "Background",
@@ -342,7 +361,7 @@ How to use this template:
         {
           heading: "Focus",
           guidance: "The single nursing concern or event this note is about (e.g. 'Acute pain', 'Fall risk').",
-          required: ["Focus / nursing concern"],
+          required: ["Date and time of note", "Focus / nursing concern"],
         },
         {
           heading: "Data",
@@ -370,7 +389,7 @@ How to use this template:
         {
           heading: "Subjective",
           guidance: "Chief complaint, HPI, relevant ROS, PMH, medications, allergies, and social/family history as dictated.",
-          required: ["Chief complaint", "History of present illness", "Past medical history", "Current medications", "Allergies"],
+          required: ["Date and time of encounter", "Chief complaint", "History of present illness", "Past medical history", "Current medications", "Allergies"],
         },
         {
           heading: "Objective",

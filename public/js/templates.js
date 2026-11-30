@@ -51,7 +51,7 @@ export const ROLES = {
   nurse: {
     id: "nurse",
     label: "Nurse",
-    description: "Shift handoff or assessment note",
+    description: "Shift handoff or assessment note, NYS documentation standards",
     noteTypes: {
       sbar: {
         id: "sbar",
@@ -71,7 +71,7 @@ export const ROLES = {
   physician: {
     id: "physician",
     label: "Physician",
-    description: "Encounter / progress note",
+    description: "Encounter / progress note, NYS documentation standards",
     noteTypes: {
       soap: {
         id: "soap",
@@ -87,3 +87,6 @@ export const ROLES = {
 export function defaultNoteType(roleId) {
   return Object.keys(ROLES[roleId].noteTypes)[0];
 }
+
+/** Roles whose notes must be authenticated (name + credentials) before approval, per NYS standards. */
+export const REQUIRES_AUTHENTICATION = new Set(["nurse", "physician"]);
