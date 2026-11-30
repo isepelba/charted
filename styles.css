@@ -1,64 +1,96 @@
 /*
  * styles.css — Responsive, accessible styling.
  *
+ * Visual direction: calm, clinical, modern. A soft teal-blue brand color,
+ * plenty of white space, rounded cards with gentle shadows, and a clear
+ * step-by-step flow (1 → 2 → 3).
+ *
  * Accessibility choices (good talking points):
- *  - Colors are defined once as variables ("tokens") and checked for WCAG AA
- *    contrast (4.5:1 for body text) in both light and dark mode.
+ *  - Colors are defined once as variables ("design tokens") and chosen to
+ *    meet WCAG AA contrast (4.5:1 for body text) in both light and dark mode.
  *  - Every interactive control is at least 48px tall: EMTs may use a phone,
  *    possibly with gloves on.
  *  - Keyboard focus is always visible (thick outline), never removed.
+ *  - Color is never the only signal (e.g. the mic button also changes its label).
  *  - Layout is single-column on phones, side-by-side on wider screens.
  *  - Motion is reduced for users who ask their OS for reduced motion.
  */
 
 :root {
-  --bg: #f6f7f9;
+  /* Surfaces */
+  --bg: #f3f6f9;
+  --bg-accent: #e3eef5;
   --surface: #ffffff;
-  --text: #1a1d21;
-  --text-muted: #4a5260;
-  --border: #c9ced6;
-  --primary: #0b5cad;        /* blue: 6.6:1 on white */
+  --surface-2: #f7f9fb;
+  --border: #d5dde5;
+
+  /* Text */
+  --text: #14202b;
+  --text-muted: #4d5b69;
+
+  /* Brand (teal-blue). #0e6e8c on white = 5.6:1 contrast */
+  --primary: #0e6e8c;
+  --primary-hover: #0a5870;
   --primary-text: #ffffff;
-  --primary-soft: #e6f0fa;
-  --warning-bg: #fff4ce;     /* banner + flags */
-  --warning-border: #b98900;
-  --warning-text: #3d2e00;
-  --danger: #b3261e;
-  --success: #1e7b34;
-  --focus: #ff9f1a;          /* orange focus ring stands out on blue and white */
-  --radius: 10px;
+  --primary-soft: #e4f2f7;
+
+  /* Status */
+  --warning-bg: #fff6dc;
+  --warning-border: #d9a514;
+  --warning-text: #4a3600;
+  --danger: #b42318;
+  --success: #17703a;
+  --focus: #f59e0b;
+
+  /* Shape + depth */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgba(16, 32, 48, 0.06), 0 4px 16px rgba(16, 32, 48, 0.06);
   --tap: 48px;               /* minimum touch-target size */
 }
 
 /* Dark mode follows the operating-system setting. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121418;
-    --surface: #1c1f25;
-    --text: #eef0f3;
-    --text-muted: #b4bac4;
-    --border: #3a404a;
-    --primary: #6cb2f5;
-    --primary-text: #0b1520;
-    --primary-soft: #1b2a3a;
-    --warning-bg: #3b2f05;
-    --warning-border: #d9a520;
-    --warning-text: #ffe9a8;
-    --danger: #ff8a80;
-    --success: #7fd890;
+    --bg: #0f151b;
+    --bg-accent: #13202a;
+    --surface: #18212a;
+    --surface-2: #1d2832;
+    --border: #2f3d4a;
+    --text: #e9eef3;
+    --text-muted: #a9b6c3;
+    --primary: #5cc3e0;
+    --primary-hover: #84d3ea;
+    --primary-text: #062029;
+    --primary-soft: #16323d;
+    --warning-bg: #33290b;
+    --warning-border: #d9a514;
+    --warning-text: #fbe3a0;
+    --danger: #ff8b80;
+    --success: #6fd69a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
   }
 }
 
 * { box-sizing: border-box; }
 
+/* The HTML `hidden` attribute must always win over display rules below. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 1.0625rem;      /* ~17px: easier to read on phones */
-  line-height: 1.5;
-  background: var(--bg);
+  line-height: 1.55;
   color: var(--text);
+  background:
+    radial-gradient(1200px 400px at 50% -100px, var(--bg-accent), transparent 70%),
+    var(--bg);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
 }
+
+h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 
 /* ── Skip link: hidden until focused with Tab ── */
 .skip-link {
@@ -70,8 +102,10 @@ body {
   top: 1rem;
   z-index: 10;
   padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
+  box-shadow: var(--shadow);
 }
 
 /* ── Visible keyboard focus on everything ── */
@@ -85,13 +119,18 @@ body {
   position: sticky;
   top: 0;
   z-index: 5;
-  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
   background: var(--warning-bg);
   color: var(--warning-text);
-  border-bottom: 3px solid var(--warning-border);
+  border-bottom: 1px solid var(--warning-border);
   text-align: center;
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
+.safety-banner svg { flex-shrink: 0; }
 
 .app-header,
 main,
@@ -101,51 +140,82 @@ main,
   padding: 0 1rem;           /* 16px side gutter on phones */
 }
 
-.app-header h1 {
-  margin: 1.25rem 0 0.25rem;
-  font-size: clamp(1.5rem, 4vw, 2rem);
+/* ── Header ── */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-top: 1.75rem;
+  padding-bottom: 1.5rem;
 }
-.subtitle { margin: 0 0 1rem; color: var(--text-muted); }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--primary), #2aa198);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.app-header h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  font-weight: 700;
+}
+.subtitle { margin: 0.15rem 0 0; color: var(--text-muted); }
 
 /* ── Cards (one per step) ── */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1rem;
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
   margin-bottom: 1.25rem;
+}
+@media (min-width: 700px) {
+  .card { padding: 1.5rem 1.75rem; }
 }
 .card h2 {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 1rem;
-  font-size: 1.25rem;
+  gap: 0.7rem;
+  margin: 0 0 1.1rem;
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 .step-num {
   display: inline-grid;
   place-items: center;
   width: 2rem;
   height: 2rem;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-text);
-  font-size: 1rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 /* ── Radio-button "cards" for role and note type ── */
 .choice-group {
   border: none;
   padding: 0;
-  margin: 0 0 1rem;
+  margin: 0 0 1.25rem;
 }
 .choice-group legend {
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 0.6rem;
 }
 .choice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 0.75rem;
 }
 
@@ -156,30 +226,67 @@ main,
   align-items: flex-start;
   gap: 0.75rem;
   min-height: var(--tap);
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
   cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
 }
+.choice:hover { border-color: var(--primary); }
 .choice input[type="radio"] {
-  width: 1.4rem;
-  height: 1.4rem;
-  margin: 0.1rem 0 0;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0.15rem 0 0;
   flex-shrink: 0;
   accent-color: var(--primary);
 }
 .choice-title { font-weight: 600; display: block; }
-.choice-desc { color: var(--text-muted); font-size: 0.95rem; }
+.choice-desc { color: var(--text-muted); font-size: 0.92rem; }
 
 /* Highlight the selected card. :has() is supported in all current browsers. */
 .choice:has(input:checked) {
   border-color: var(--primary);
   background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
-/* ── Template preview ── */
-.template-preview h3 { font-size: 1rem; margin: 0 0 0.25rem; }
-.template-preview ol { margin: 0; padding-left: 1.5rem; }
+/* ── Template preview: sections shown as numbered "chips" ── */
+.template-preview {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+}
+.template-preview h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 0 0 0.6rem;
+}
+.template-preview ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: section;
+}
+.template-preview li {
+  counter-increment: section;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+.template-preview li::before {
+  content: counter(section) ". ";
+  color: var(--primary);
+  font-weight: 700;
+}
 
 /* ── Side-by-side transcript / note ── */
 .side-by-side {
@@ -192,18 +299,159 @@ main,
 }
 .panel {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  padding: 1rem;
   min-width: 0;                 /* prevents long words from overflowing the grid */
 }
-.panel h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.panel h3 { margin: 0 0 0.5rem; font-size: 1rem; }
 
 .placeholder-text { color: var(--text-muted); font-style: italic; margin: 0; }
 
-.app-footer {
-  padding-bottom: 2rem;
+/* ── Buttons ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  padding: 0.6rem 1.15rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--primary-text);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Mic button: a dot that turns red and pulses while listening.
+   The label also changes ("Stop dictation"), so color is never the only signal. */
+.btn-mic {
+  min-width: 13rem;
+  min-height: 56px;
+  font-size: 1.1rem;
+  box-shadow: var(--shadow);
+}
+.mic-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.btn-mic[aria-pressed="true"],
+.btn-mic[aria-pressed="true"]:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.btn-mic[aria-pressed="true"] .mic-dot {
+  background: #fff;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% { opacity: 0.3; transform: scale(0.8); }
+}
+
+/* ── Dictation area ── */
+.privacy-note {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 0.93rem;
+}
+.dictation-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.inline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.85rem;
   color: var(--text-muted);
-  font-size: 0.9rem;
+}
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+select { min-height: var(--tap); padding: 0 0.75rem; }
+textarea {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  resize: vertical;
+  line-height: 1.6;
+}
+select:focus,
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.field-label { display: block; font-weight: 600; margin-bottom: 0.45rem; }
+
+.interim {
+  min-height: 1.5em;
+  margin: 0.4rem 0 0.6rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.status-box {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border: 1px solid transparent;
+}
+.status-box.is-error {
+  background: transparent;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.word-count { color: var(--text-muted); font-size: 0.92rem; margin-left: auto; }
+
+.app-footer {
+  padding-top: 0.5rem;
+  padding-bottom: 2.5rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
