@@ -1,10 +1,13 @@
 /**
  * app.js — Main controller for the frontend.
  *
- * Responsibilities (so far):
- *   1. Hold the app's state in ONE in-memory object.
- *   2. Build the role and note-type choices from templates.js.
- *   3. Update the UI when the user changes their selection.
+ * It holds the app's state and wires the modules together:
+ *   templates.js  → role and note-type choices
+ *   dictation.js  → speech recognition → transcript
+ *   api.js        → our server → AI draft        (live mode)
+ *   demo.js       → pre-written fictional draft  (demo mode)
+ *   review.js     → editable draft + safeguards
+ *   export.js     → copy / download, only after review
  *
  * PRIVACY NOTE: `state` lives only in this browser tab's memory.
  * We deliberately do NOT use localStorage, sessionStorage, cookies, or a
@@ -14,105 +17,104 @@
 import { ROLES, defaultNoteType } from "./templates.js";
 import { createDictation, isSpeechSupported } from "./dictation.js";
 import * as api from "./api.js";
-import { renderTranscript, renderDraft } from "./review.js";
+import { getDemoCase, generateDemoNote } from "./demo.js";
+import { renderTranscript, renderReview, blockingReasons } from "./review.js";
+import { buildExportText, copyText, downloadText } from "./export.js";
 
 // ── Single source of truth for the session ──────────────────────────────
 const state = {
   role: "emt",
   noteType: defaultNoteType("emt"),
-  // Filled in by later build steps:
   transcript: "",
-  draft: null,
-  reviewed: false,
+  demoMode: false,
+  serverAvailable: false, // false on the static online version (no AI server)
+  draft: null,            // { sections, flags, not_stated }
+  draftAi: "",            // which AI produced it, for the export header
+  review: { flagChecked: [] },
+  reviewed: false,        // the "I have reviewed this note" attestation
+  isGenerating: false,
 };
 
 // ── Cached DOM references ───────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
 const els = {
-  roleOptions: document.getElementById("role-options"),
-  noteTypeOptions: document.getElementById("notetype-options"),
-  sectionPreview: document.getElementById("section-preview"),
-  // Dictation (step b)
-  micBtn: document.getElementById("mic-btn"),
-  micBtnLabel: document.getElementById("mic-btn-label"),
-  speechLang: document.getElementById("speech-lang"),
-  dictationControls: document.getElementById("dictation-controls"),
-  speechUnsupported: document.getElementById("speech-unsupported"),
-  dictationStatus: document.getElementById("dictation-status"),
-  transcriptInput: document.getElementById("transcript-input"),
-  interimText: document.getElementById("interim-text"),
-  clearTranscriptBtn: document.getElementById("clear-transcript-btn"),
-  wordCount: document.getElementById("word-count"),
-  // AI generation (step c)
-  generateBtn: document.getElementById("generate-btn"),
-  aiStatus: document.getElementById("ai-status"),
-  generateError: document.getElementById("generate-error"),
-  transcriptPanel: document.getElementById("transcript-panel"),
-  draftPanel: document.getElementById("draft-panel"),
+  roleOptions: $("role-options"),
+  noteTypeOptions: $("notetype-options"),
+  sectionPreview: $("section-preview"),
+  // Dictation
+  micBtn: $("mic-btn"),
+  micBtnLabel: $("mic-btn-label"),
+  speechLang: $("speech-lang"),
+  dictationControls: $("dictation-controls"),
+  speechUnsupported: $("speech-unsupported"),
+  dictationStatus: $("dictation-status"),
+  transcriptInput: $("transcript-input"),
+  interimText: $("interim-text"),
+  clearTranscriptBtn: $("clear-transcript-btn"),
+  wordCount: $("word-count"),
+  // Demo mode
+  demoToggle: $("demo-toggle"),
+  demoNotice: $("demo-notice"),
+  // Generation
+  generateBtn: $("generate-btn"),
+  aiStatus: $("ai-status"),
+  generateError: $("generate-error"),
+  transcriptPanel: $("transcript-panel"),
+  draftPanel: $("draft-panel"),
+  // Review + export
+  reviewTools: $("review-tools"),
+  flagList: $("flag-list"),
+  reviewedCheck: $("reviewed-check"),
+  gateReason: $("gate-reason"),
+  copyBtn: $("copy-btn"),
+  downloadBtn: $("download-btn"),
+  exportStatus: $("export-status"),
 };
 
-/**
- * Creates one radio-button "card".
- * We use real <input type="radio"> elements, which means arrow-key
- * navigation and screen-reader support work with no extra code.
- */
+// ═════════════════════════════════════════════════════════════════════════
+// STEP 1: Role and note type
+// ═════════════════════════════════════════════════════════════════════════
+
+/** Creates one radio-button "card" (real radio inputs = free keyboard + screen-reader support). */
 function makeChoice({ name, value, title, description, checked }) {
   const label = document.createElement("label");
   label.className = "choice";
-
   const input = document.createElement("input");
   input.type = "radio";
   input.name = name;
   input.value = value;
   input.checked = checked;
-
   const text = document.createElement("span");
   const titleEl = document.createElement("span");
   titleEl.className = "choice-title";
   titleEl.textContent = title; // textContent (not innerHTML) avoids HTML injection
   text.append(titleEl);
-
   if (description) {
     const descEl = document.createElement("span");
     descEl.className = "choice-desc";
     descEl.textContent = description;
     text.append(descEl);
   }
-
   label.append(input, text);
   return label;
 }
 
-/** Draws the role options once at startup. */
 function renderRoles() {
   els.roleOptions.replaceChildren(
     ...Object.values(ROLES).map((role) =>
-      makeChoice({
-        name: "role",
-        value: role.id,
-        title: role.label,
-        description: role.description,
-        checked: role.id === state.role,
-      })
+      makeChoice({ name: "role", value: role.id, title: role.label, description: role.description, checked: role.id === state.role })
     )
   );
 }
 
-/** Redraws note-type options for the current role. */
 function renderNoteTypes() {
-  const noteTypes = Object.values(ROLES[state.role].noteTypes);
   els.noteTypeOptions.replaceChildren(
-    ...noteTypes.map((nt) =>
-      makeChoice({
-        name: "noteType",
-        value: nt.id,
-        title: nt.label,
-        checked: nt.id === state.noteType,
-      })
+    ...Object.values(ROLES[state.role].noteTypes).map((nt) =>
+      makeChoice({ name: "noteType", value: nt.id, title: nt.label, checked: nt.id === state.noteType })
     )
   );
 }
 
-/** Shows which sections the chosen template will contain. */
 function renderSectionPreview() {
   const { sections, outline } = ROLES[state.role].noteTypes[state.noteType];
   els.sectionPreview.replaceChildren(
@@ -124,34 +126,36 @@ function renderSectionPreview() {
   );
 }
 
-// ── Event handling ──────────────────────────────────────────────────────
-// One listener per group ("event delegation") instead of one per radio button.
+function onTemplateChanged() {
+  renderSectionPreview();
+  if (state.demoMode) loadDemoTranscript();
+}
 
 els.roleOptions.addEventListener("change", (e) => {
   state.role = e.target.value;
-  state.noteType = defaultNoteType(state.role); // reset to that role's first template
+  state.noteType = defaultNoteType(state.role);
   renderNoteTypes();
-  renderSectionPreview();
+  onTemplateChanged();
 });
 
 els.noteTypeOptions.addEventListener("change", (e) => {
   state.noteType = e.target.value;
-  renderSectionPreview();
+  onTemplateChanged();
 });
 
-// ── Dictation + transcript (step b) ─────────────────────────────────────
-// Design choice: the <textarea> is the single source of truth for the
-// transcript. Speech recognition only APPENDS finalized text to it, so the
-// user can always correct recognition mistakes by hand before sending it to the AI.
+// ═════════════════════════════════════════════════════════════════════════
+// STEP 2: Dictation + transcript
+// ═════════════════════════════════════════════════════════════════════════
+// The <textarea> is the single source of truth for the transcript. Speech
+// recognition only APPENDS finalized text, so the user can always correct
+// recognition mistakes before anything is sent to the AI.
 
-/** Shows a status or error message (or hides the box when message is ""). */
 function showDictationStatus(message, isError = false) {
   els.dictationStatus.textContent = message;
   els.dictationStatus.hidden = !message;
   els.dictationStatus.classList.toggle("is-error", isError);
 }
 
-/** Keeps state.transcript and the word count in sync with the textarea. */
 function syncTranscript() {
   state.transcript = els.transcriptInput.value;
   const words = state.transcript.trim().split(/\s+/).filter(Boolean).length;
@@ -159,7 +163,6 @@ function syncTranscript() {
   updateGenerateButton();
 }
 
-/** Adds a finalized speech chunk to the end of the transcript. */
 function appendToTranscript(text) {
   if (!text) return;
   const current = els.transcriptInput.value;
@@ -168,11 +171,10 @@ function appendToTranscript(text) {
   syncTranscript();
 }
 
-/** Updates the mic button to show whether we're listening. */
 function setListeningUI(listening) {
-  els.micBtn.setAttribute("aria-pressed", String(listening)); // screen readers hear "pressed"
+  els.micBtn.setAttribute("aria-pressed", String(listening));
   els.micBtnLabel.textContent = listening ? "Stop dictation" : "Start dictation";
-  els.speechLang.disabled = listening; // can't switch language mid-session
+  els.speechLang.disabled = listening;
   if (listening) showDictationStatus("Listening… speak clearly. Press Stop when finished.");
   else if (!els.dictationStatus.classList.contains("is-error")) showDictationStatus("");
 }
@@ -185,17 +187,15 @@ const dictation = createDictation({
 });
 
 if (!isSpeechSupported) {
-  // Graceful fallback: hide mic controls, keep the textarea fully usable.
   els.dictationControls.hidden = true;
   els.speechUnsupported.hidden = false;
 } else {
   els.micBtn.addEventListener("click", () => {
-    const listening = els.micBtn.getAttribute("aria-pressed") === "true";
-    if (listening) {
+    if (els.micBtn.getAttribute("aria-pressed") === "true") {
       dictation.stop();
     } else {
-      showDictationStatus(""); // clear old errors
       els.dictationStatus.classList.remove("is-error");
+      showDictationStatus("");
       dictation.start(els.speechLang.value);
     }
   });
@@ -211,32 +211,67 @@ els.clearTranscriptBtn.addEventListener("click", () => {
   els.transcriptInput.focus();
 });
 
-// ── AI generation (step c) ──────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════════════════
+// DEMO MODE
+// ═════════════════════════════════════════════════════════════════════════
+// Loads a fictional sample transcript; "Generate" returns a pre-written
+// draft. In demo mode the transcript is read-only, because the sample
+// draft only matches the sample transcript.
 
-let isGenerating = false;
-
-/** The Generate button only works when there's a transcript and no request in flight. */
-function updateGenerateButton() {
-  els.generateBtn.disabled = isGenerating || !state.transcript.trim();
+function loadDemoTranscript() {
+  const demo = getDemoCase(state.role, state.noteType);
+  els.transcriptInput.value = demo ? demo.transcript : "";
+  syncTranscript();
 }
 
-/** Asks the server which AI is configured and shows it next to the button. */
-async function showAiStatus() {
-  try {
-    const h = await api.getHealth();
-    const label = h.provider === "claude" ? "Claude (cloud)" : "Local AI";
-    els.aiStatus.textContent = h.ready ? `${label} ready: ${h.model}` : `${label} not ready. ${h.message}`;
-    els.aiStatus.classList.toggle("is-ready", h.ready);
-    els.aiStatus.classList.toggle("is-problem", !h.ready);
-  } catch {
-    // Page opened without our Node server (e.g. a plain static server).
-    els.aiStatus.textContent = "AI server not running. Start it with: npm start";
-    els.aiStatus.classList.add("is-problem");
+function setDemoMode(on) {
+  state.demoMode = on;
+  els.demoToggle.checked = on;
+  els.transcriptInput.readOnly = on;
+  els.micBtn.disabled = on;
+  els.clearTranscriptBtn.disabled = on;
+  if (on) {
+    if (els.micBtn.getAttribute("aria-pressed") === "true") dictation?.stop();
+    loadDemoTranscript();
+    els.demoNotice.textContent = state.serverAvailable
+      ? "Demo mode: a fictional sample case is loaded. Generate shows a pre-written draft, so no AI runs. Pick another role or note type to see its sample."
+      : "You're viewing the online demo. Live AI drafting runs only on the presenter's own computer, so this version shows fictional sample cases with pre-written drafts. The review and export steps work fully. Pick any role or note type to see its sample.";
+    els.demoNotice.hidden = false;
+  } else {
+    els.transcriptInput.value = "";
+    syncTranscript();
+    els.demoNotice.hidden = true;
   }
+  showAiStatus();
+}
+
+els.demoToggle.addEventListener("change", () => setDemoMode(els.demoToggle.checked));
+
+// ═════════════════════════════════════════════════════════════════════════
+// AI GENERATION
+// ═════════════════════════════════════════════════════════════════════════
+
+function updateGenerateButton() {
+  els.generateBtn.disabled = state.isGenerating || !state.transcript.trim();
+}
+
+let health = null;
+
+/** Shows which AI is configured next to the Generate button. */
+async function showAiStatus() {
+  const set = (text, ready) => {
+    els.aiStatus.textContent = text;
+    els.aiStatus.classList.toggle("is-ready", ready);
+    els.aiStatus.classList.toggle("is-problem", !ready);
+  };
+  if (state.demoMode) return set("Demo mode: pre-written sample drafts", true);
+  if (!health) return set("AI server not running. Start it with: npm start", false);
+  const label = health.provider === "claude" ? "Claude (cloud)" : "Local AI";
+  set(health.ready ? `${label} ready: ${health.model}` : `${label} not ready. ${health.message}`, health.ready);
 }
 
 function setGenerating(on) {
-  isGenerating = on;
+  state.isGenerating = on;
   els.draftPanel.setAttribute("aria-busy", String(on));
   if (on) {
     const spinner = document.createElement("span");
@@ -252,16 +287,17 @@ function setGenerating(on) {
 els.generateBtn.addEventListener("click", async () => {
   els.generateError.hidden = true;
   // Freeze a copy of what's being sent, so the side-by-side view shows
-  // exactly the transcript the AI saw (even if the box is edited later).
+  // exactly the transcript the AI saw.
   const sentTranscript = state.transcript.trim();
   renderTranscript(els.transcriptPanel, sentTranscript);
   setGenerating(true);
 
   try {
-    const result = await api.generateNote({ role: state.role, noteType: state.noteType, transcript: sentTranscript });
-    state.draft = result.note;
-    state.reviewed = false;
-    renderDraft(els.draftPanel, result.note);
+    const result = state.demoMode
+      ? await generateDemoNote(state.role, state.noteType)
+      : await api.generateNote({ role: state.role, noteType: state.noteType, transcript: sentTranscript });
+    state.draftAi = result.provider === "demo" ? "demo mode, pre-written sample" : `${result.provider}: ${result.model}`;
+    showDraft(result.note);
     els.draftPanel.closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     els.generateError.textContent = err.message;
@@ -271,12 +307,98 @@ els.generateBtn.addEventListener("click", async () => {
   }
 });
 
-// ── Start-up ────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════════════════
+// STEP 3 + 4: Review, approve, export
+// ═════════════════════════════════════════════════════════════════════════
+
+function showDraft(note) {
+  state.draft = note;
+  state.review = { flagChecked: note.flags.map(() => false) };
+  state.reviewed = false;
+  renderReview({ draftPanel: els.draftPanel, flagList: els.flagList }, note, state.review, onReviewChange);
+  els.reviewTools.hidden = false;
+  els.exportStatus.textContent = "";
+  updateGate();
+}
+
+/** Called after any edit or checkbox change in the review screen. */
+function onReviewChange({ edited }) {
+  // SAFEGUARD: editing after approval withdraws the approval.
+  if (edited && state.reviewed) {
+    state.reviewed = false;
+    els.exportStatus.textContent = "The note changed, so please review and tick the box again.";
+  }
+  updateGate();
+}
+
+/** Enables the attestation checkbox and export buttons only when allowed. */
+function updateGate() {
+  if (!state.draft) return;
+  const reasons = blockingReasons(state.draft, state.review);
+  const canAttest = reasons.length === 0;
+  if (!canAttest) state.reviewed = false;
+
+  els.reviewedCheck.disabled = !canAttest;
+  els.reviewedCheck.checked = state.reviewed;
+  els.gateReason.textContent = canAttest
+    ? state.reviewed
+      ? "Approved. You can now copy or download the note."
+      : "Ready for your approval. [NOT STATED] items may remain if the information truly wasn't obtained."
+    : `Before approving: ${reasons.join("; ")}.`;
+  els.gateReason.classList.toggle("is-ok", canAttest);
+
+  els.copyBtn.disabled = !state.reviewed;
+  els.downloadBtn.disabled = !state.reviewed;
+}
+
+els.reviewedCheck.addEventListener("change", () => {
+  state.reviewed = els.reviewedCheck.checked;
+  state.reviewedAt = new Date();
+  els.exportStatus.textContent = "";
+  updateGate();
+});
+
+function exportText() {
+  const role = ROLES[state.role];
+  return buildExportText(state.draft, {
+    roleLabel: role.label,
+    noteLabel: role.noteTypes[state.noteType].label,
+    aiLabel: state.draftAi,
+    reviewedAt: state.reviewedAt,
+  });
+}
+
+els.copyBtn.addEventListener("click", async () => {
+  if (!state.reviewed) return; // defense in depth: never export unreviewed notes
+  const ok = await copyText(exportText());
+  els.exportStatus.textContent = ok ? "Copied to clipboard." : "Copy failed. Try Download instead.";
+});
+
+els.downloadBtn.addEventListener("click", () => {
+  if (!state.reviewed) return;
+  const date = new Date().toISOString().slice(0, 10);
+  downloadText(exportText(), `charted-${state.role}-${state.noteType}-${date}.txt`);
+  els.exportStatus.textContent = "Downloaded.";
+});
+
+// ═════════════════════════════════════════════════════════════════════════
+// START-UP
+// ═════════════════════════════════════════════════════════════════════════
+
 renderRoles();
 renderNoteTypes();
 renderSectionPreview();
 syncTranscript();
-showAiStatus();
 
-// Exported so later modules (dictation, review, export) can share the same state.
-export { state };
+(async () => {
+  try {
+    health = await api.getHealth();
+    state.serverAvailable = true;
+  } catch {
+    // No server (e.g. the GitHub Pages copy): demo mode is the only option.
+    state.serverAvailable = false;
+    els.demoToggle.disabled = true;
+    setDemoMode(true);
+  }
+  showAiStatus();
+})();

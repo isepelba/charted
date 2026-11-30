@@ -72,6 +72,17 @@
     <!-- ───────────── STEP 2: Dictation (built in step b) ───────────── -->
     <section class="card" aria-labelledby="dictate-heading">
       <h2 id="dictate-heading"><span class="step-num" aria-hidden="true">2</span> Dictate or type</h2>
+
+      <!-- DEMO MODE: a pre-written fictional case. No AI, server, or microphone needed. -->
+      <div class="demo-row">
+        <label class="switch">
+          <input type="checkbox" id="demo-toggle" role="switch" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span><strong>Demo mode</strong>: load a fictional sample case and a pre-written draft (no AI or microphone needed)</span>
+        </label>
+      </div>
+      <p class="status-box" id="demo-notice" hidden></p>
+
       <!-- Privacy tradeoff shown right next to the microphone button, where the decision is made. -->
       <p class="privacy-note" id="speech-privacy-note">
         <strong>Privacy:</strong> your browser's speech recognition may send audio to a third-party
@@ -149,11 +160,113 @@
           </div>
         </div>
       </div>
+
+      <!-- Shown once a draft exists. -->
+      <div id="review-tools" hidden>
+        <!-- Legend: the markers are also explained in words, so color isn't the only signal. -->
+        <ul class="marker-legend" aria-label="Marker legend">
+          <li><mark class="mark-missing">[NOT STATED]</mark> Not in the dictation. Leave it if the information truly wasn't obtained, or fill it in.</li>
+          <li><mark class="mark-review">[REVIEW: …]</mark> The AI was unsure. Verify, fix if needed, then delete the marker.</li>
+          <li><mark class="mark-confirm">[CONFIRM]</mark> A standard template sentence you didn't dictate. Delete the marker if it happened, or delete the sentence if it didn't.</li>
+        </ul>
+
+        <h3 class="subheading">Needs review</h3>
+        <p class="hint">Tick each item after you've checked it in the note. Click any section (or <em>Edit</em>) to change it.</p>
+        <ul class="flag-checklist" id="flag-list"></ul>
+      </div>
+    </section>
+
+    <!-- ───────────── STEP 4: Approve and export ───────────── -->
+    <section class="card" aria-labelledby="export-heading">
+      <h2 id="export-heading"><span class="step-num" aria-hidden="true">4</span> Approve and export</h2>
+
+      <!-- The clinician is the final reviewer: export is locked until they attest. -->
+      <div class="attest">
+        <label class="attest-label">
+          <input type="checkbox" id="reviewed-check" disabled />
+          <span>I have reviewed this note for accuracy against the transcript and take responsibility for its content.</span>
+        </label>
+        <p class="gate-reason" id="gate-reason" role="status">Generate a draft first.</p>
+      </div>
+
+      <div class="button-row export-row">
+        <button type="button" class="btn btn-primary" id="copy-btn" disabled>Copy to clipboard</button>
+        <button type="button" class="btn" id="download-btn" disabled>Download .txt</button>
+        <span class="export-status" id="export-status" role="status"></span>
+      </div>
+    </section>
+
+    <!-- ───────────── HOW IT WORKS, LIMITS, AND ETHICS ───────────── -->
+    <section class="card" id="about" aria-labelledby="about-heading">
+      <h2 id="about-heading">How Charted works and its limits</h2>
+
+      <ol class="pipeline" aria-label="How a note is made">
+        <li><strong>Speech → text.</strong> The browser's speech recognition turns your voice into an editable transcript.</li>
+        <li><strong>Prompt.</strong> The server combines the transcript with role-specific instructions: safety rules, profession style, and template.</li>
+        <li><strong>AI draft.</strong> A language model returns the note in a fixed structure (JSON), with uncertain items flagged.</li>
+        <li><strong>Automatic checks.</strong> Plain code verifies the draft. For example, any number not found in the transcript is flagged.</li>
+        <li><strong>You review.</strong> Every flag must be checked and every marker resolved before you can approve and export.</li>
+      </ol>
+
+      <div class="accordion">
+        <details>
+          <summary>Speech recognition makes mistakes</summary>
+          <p>Speech-to-text can mishear drug names, doses, and numbers ("fifteen" vs "fifty"), especially with background noise such as sirens or radio traffic. That's why the transcript stays editable before anything is sent to the AI. [CITE: source needed]</p>
+        </details>
+        <details>
+          <summary>Accent and dialect bias</summary>
+          <p>Speech recognition accuracy can differ across accents, dialects, and speakers. A tool that works worse for some clinicians, or that mishears some patients' words more often, can shift documentation errors onto particular groups. Charted offers several English locales and keeps the transcript editable, but this doesn't remove the bias. [CITE: source needed]</p>
+        </details>
+        <details>
+          <summary>Your audio may leave your device</summary>
+          <p>In many browsers, speech recognition isn't done on your computer. Chrome, for example, sends audio to Google's servers. Charted never receives or stores audio, but the browser vendor may. This is a real privacy tradeoff, and it's one reason to use fictional data only.</p>
+        </details>
+        <details>
+          <summary>AI "hallucination": why the clinician is the final reviewer</summary>
+          <p>Language models can produce fluent text that isn't true, such as a vital sign, dose, or allergy that was never mentioned. Charted reduces this risk in layers: rules that forbid adding information, a [NOT STATED] option so the model never has to fill a gap, structured output, a worked example, and code that checks every number. None of these makes the draft trustworthy on its own. A clinical record is a legal document, and the person who signs it is responsible for it. [CITE: source needed]</p>
+        </details>
+        <details>
+          <summary>Template boilerplate and documentation integrity</summary>
+          <p>Narrative templates contain routine sentences ("arrived on scene without incident or delay"). If an AI writes them automatically, the chart can claim things happened that nobody reported. Charted includes these sentences only when dictated, and otherwise tags them [CONFIRM] so the EMT must actively approve or delete each one.</p>
+        </details>
+        <details>
+          <summary>HIPAA and real patient data</summary>
+          <p>Real clinical use would involve protected health information (PHI). Under HIPAA, a vendor that handles PHI for a provider generally needs a business associate agreement (BAA), and the whole pipeline (speech recognition, AI model, hosting, and logs) would need to meet those requirements. This demo has none of that, which is why it must only be used with fictional cases. [CITE: source needed]</p>
+        </details>
+        <details>
+          <summary>Patient consent for recording</summary>
+          <p>Dictating near a patient, or recording a conversation with them, raises consent questions: patients should know when they're being recorded and what happens to the audio. Recording-consent laws also differ by state. [CITE: source needed]</p>
+        </details>
+        <details>
+          <summary>Local AI vs. cloud AI</summary>
+          <p>By default Charted uses a free model that runs on the user's own computer (via Ollama), so the transcript never goes to an AI company. The tradeoff is that small local models are less accurate than large cloud models, which makes the human review and the automatic checks even more important.</p>
+        </details>
+      </div>
+
+      <h3 class="subheading">Recommendations for EMS agencies and clinicians</h3>
+      <ul class="recommendations">
+        <li><strong>Keep a human as the author.</strong> Use AI to draft, never to sign. Require review of every AI-drafted chart.</li>
+        <li><strong>Never auto-fill boilerplate.</strong> Routine template sentences should be confirmed by the crew, not inserted by default.</li>
+        <li><strong>Make missing information visible.</strong> "Not stated" is safer than a plausible guess.</li>
+        <li><strong>Check AI output with code, not only prompts</strong>: for example, flag numbers that don't appear in the dictation.</li>
+        <li><strong>Test speech recognition across your crew's accents</strong> before deployment, and keep transcripts editable.</li>
+        <li><strong>Use only HIPAA-compliant vendors under a BAA</strong> for any real patient data, and tell patients when recording is used.</li>
+      </ul>
+
+      <h3 class="subheading">Sources</h3>
+      <ul class="sources">
+        <li>[CITE: course reading on AI ethics / responsible AI]</li>
+        <li>[CITE: research on speech-recognition accuracy across accents and dialects]</li>
+        <li>[CITE: research on hallucination in AI-generated clinical documentation]</li>
+        <li>[CITE: HHS guidance on HIPAA business associate agreements]</li>
+        <li>[CITE: source on documentation burden in EMS or healthcare]</li>
+      </ul>
     </section>
   </main>
 
   <footer class="app-footer">
-    <p>Charted is an IAI 105 student project. Not a medical device. Not for clinical use.</p>
+    <p>Charted is an IAI 105 student project. Not a medical device. Not for clinical use.
+      <a href="#about">How it works and its limits</a></p>
   </footer>
 
   <!-- type="module" lets us use import/export between our JS files (no build tool needed). -->
