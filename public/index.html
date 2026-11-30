@@ -216,9 +216,13 @@
       </div>
     </section>
 
-    <!-- ───────────── HOW IT WORKS, LIMITS, AND ETHICS ───────────── -->
+    <!-- ───────────── HOW IT WORKS, LIMITS, AND ETHICS ─────────────
+         Items marked data-roles="..." only show for those roles (app.js
+         toggles them when the role changes). Reference numbers like [1]
+         are filled in by app.js so they always match the visible Sources list. -->
     <section class="card" id="about" aria-labelledby="about-heading">
       <h2 id="about-heading">How Charted works and its limits</h2>
+      <p class="role-context" aria-live="polite">Showing information for: <strong id="about-role">EMT / Paramedic</strong>. Change your role in step 1 to see the others.</p>
 
       <ol class="pipeline" aria-label="How a note is made">
         <li><strong>Speech → text.</strong> The browser's speech recognition turns your voice into an editable transcript.</li>
@@ -229,45 +233,74 @@
       </ol>
 
       <div class="accordion">
+        <!-- ── Shared by all roles ── -->
         <details>
           <summary>Speech recognition makes mistakes</summary>
-          <p>Speech-to-text can mishear drug names, doses, and numbers ("fifteen" vs "fifty"), especially with background noise such as sirens or radio traffic. In one study of dictated clinical notes, 7.4% of words in the raw speech-recognition output were errors, falling to 0.3% only after human review and physician sign-off. That's why the transcript stays editable before anything is sent to the AI.<sup><a href="#ref-2">[2]</a></sup></p>
+          <p>Speech-to-text can mishear drug names, doses, and numbers ("fifteen" vs "fifty"), especially with background noise. In one study of dictated clinical notes, 7.4% of words in the raw speech-recognition output were errors, falling to 0.3% only after human review and sign-off.<sup><a href="#ref-zhou"></a></sup> That's why the transcript stays editable before anything is sent to the AI.</p>
         </details>
         <details>
           <summary>Accent and dialect bias</summary>
-          <p>Speech recognition accuracy can differ across accents, dialects, and speakers. A tool that works worse for some clinicians, or that mishears some patients' words more often, can shift documentation errors onto particular groups. A study of five major commercial speech-recognition systems found an average word error rate of 0.35 for Black speakers vs. 0.19 for white speakers.<sup><a href="#ref-1">[1]</a></sup> Charted offers several English locales and keeps the transcript editable, but this doesn't remove the bias.</p>
+          <p>Speech recognition accuracy can differ across accents, dialects, and speakers. A study of five major commercial speech-recognition systems found an average word error rate of 0.35 for Black speakers vs. 0.19 for white speakers.<sup><a href="#ref-koenecke"></a></sup> A tool that works worse for some clinicians, or mishears some patients more often, shifts documentation errors onto particular groups. Charted offers several English locales and keeps the transcript editable, but this doesn't remove the bias.</p>
         </details>
         <details>
           <summary>Your audio may leave your device</summary>
-          <p>In many browsers, speech recognition isn't done on your computer. Chrome, for example, uses a server-based recognition engine, so audio is sent to a web service.<sup><a href="#ref-6">[6]</a></sup> Charted never receives or stores audio, but the browser vendor may. This is a real privacy tradeoff, and it's one reason to use fictional data only.</p>
+          <p>In many browsers, speech recognition isn't done on your computer. Chrome, for example, uses a server-based recognition engine, so audio is sent to a web service.<sup><a href="#ref-mdn"></a></sup> Charted never receives or stores audio, but the browser vendor may. This is a real privacy tradeoff, and it's one reason to use fictional data only.</p>
         </details>
         <details>
           <summary>AI "hallucination": why the clinician is the final reviewer</summary>
-          <p>Language models can produce fluent text that isn't true, such as a vital sign, dose, or allergy that was never mentioned. Charted reduces this risk in layers: rules that forbid adding information, a [NOT STATED] option so the model never has to fill a gap, structured output, a worked example, and code that checks every number. None of these makes the draft trustworthy on its own. Researchers evaluating AI-generated clinical notes classify both hallucinations (added content) and omissions (missing content) and grade them by clinical harm, which shows that a human safety review is still needed.<sup><a href="#ref-3">[3]</a></sup> A clinical record is a legal document, and the person who signs it is responsible for it.</p>
+          <p>Language models can produce fluent text that isn't true, such as a vital sign, dose, or allergy that was never mentioned. Researchers evaluating AI-generated clinical notes classify both hallucinations (added content) and omissions (missing content) and grade them by clinical harm, which shows that a human safety review is still needed.<sup><a href="#ref-asgari"></a></sup> Charted reduces this risk in layers: rules that forbid adding information, a [NOT STATED] option so the model never has to fill a gap, structured output, a worked example, and code that checks every number. None of these makes the draft trustworthy on its own. The person who signs the record is responsible for it.</p>
         </details>
-        <details>
+
+        <!-- ── EMT / Paramedic ── -->
+        <details data-roles="emt">
           <summary>Template boilerplate and documentation integrity</summary>
-          <p>Narrative templates contain routine sentences ("arrived on scene without incident or delay"). If an AI writes them automatically, the chart can claim things happened that nobody reported. Charted includes these sentences only when dictated, and otherwise tags them [CONFIRM] so the EMT must actively approve or delete each one.</p>
+          <p>EMS narrative templates contain routine sentences ("arrived on scene without incident or delay", "all appropriate buckles were secured"). If an AI writes them automatically, the chart can claim things happened that nobody reported. Charted includes these sentences only when dictated, and otherwise tags them [CONFIRM] so the EMT must actively approve or delete each one.</p>
+        </details>
+        <details data-roles="emt">
+          <summary>New York State EMS documentation (the PCR)</summary>
+          <p>In New York, certified EMS providers must complete a prehospital care report (PCR) for each patient in a Department of Health–approved format, and copies go to the receiving hospital and to the state's quality-assurance program.<sup><a href="#ref-nys-800"></a></sup><sup><a href="#ref-bems"></a></sup> Because the PCR is both a medical and a legal record, the narrative must describe what actually happened on the call. Charted drafts the narrative only; the PCR itself is still completed and signed by the crew in the agency's approved system.</p>
+        </details>
+        <details data-roles="emt">
+          <summary>Refusals and patient consent</summary>
+          <p>Refusal documentation carries extra weight: the narrative should show that the patient was advised of the risks of refusing, was told to call back if anything changed, and signed the refusal form with a witness. Charted's agency template includes the refusal paragraph only when a refusal is dictated, so it can never be inserted by default. Dictating near a patient also raises consent questions: patients should know when they're being recorded.</p>
+        </details>
+
+        <!-- ── Nurse ── -->
+        <details data-roles="nurse">
+          <summary>New York State documentation standards for nurses</summary>
+          <p>New York treats failing to keep a record for each patient that "accurately reflects the evaluation and treatment of the patient" as unprofessional conduct for licensed health professionals, including nurses.<sup><a href="#ref-nycrr-29"></a></sup> In hospitals, record entries must be legible, complete, and authenticated by the person responsible,<sup><a href="#ref-nycrr-405"></a></sup> and federal hospital rules add that entries must be dated and timed.<sup><a href="#ref-cfr-482"></a></sup> Charted's nurse templates therefore require a date and time (or [NOT STATED]), record the time of each intervention and reassessment, and require your name and credentials before a note can be approved.</p>
+        </details>
+        <details data-roles="nurse">
+          <summary>Why faster documentation matters for nurses</summary>
+          <p>Documentation takes a large share of a nursing shift. A 36-hospital time-and-motion study of medical-surgical nurses found that about 35% of their time was spent on documentation.<sup><a href="#ref-hendrich"></a></sup> Faster charting could return time to the bedside, but only if accuracy isn't traded for speed.</p>
+        </details>
+        <details data-roles="nurse">
+          <summary>Handoffs, copy-forward, and pre-filled text</summary>
+          <p>An SBAR handoff is only as safe as its accuracy: an outdated vital sign or a missed pending task carries straight into the next shift. Copying text forward from earlier notes can spread errors and outdated information through the record.<sup><a href="#ref-tsou"></a></sup> Charted writes each note only from the current dictation, and every flagged item must be checked before approval.</p>
+        </details>
+
+        <!-- ── Physician ── -->
+        <details data-roles="physician">
+          <summary>New York State documentation standards for physicians</summary>
+          <p>Under New York Education Law, a physician commits professional misconduct by "failing to maintain a record for each patient which accurately reflects the evaluation and treatment of the patient."<sup><a href="#ref-nys-6530"></a></sup> In hospitals, record entries must be legible, complete, and authenticated by the person responsible,<sup><a href="#ref-nycrr-405"></a></sup> and federal hospital rules add that entries must be dated and timed.<sup><a href="#ref-cfr-482"></a></sup> Charted's physician template therefore requires a date and time (or [NOT STATED]), restates only the physician's own assessment and plan, and requires your name and credentials before a note can be approved.</p>
+        </details>
+        <details data-roles="physician">
+          <summary>Why faster documentation matters for physicians</summary>
+          <p>A study of primary care physicians found they spent nearly 6 hours per workday in the electronic health record, about half of it on clerical and administrative tasks.<sup><a href="#ref-arndt"></a></sup> Tools that speed up charting could give time back to patient care, but only if they don't trade speed for accuracy.</p>
+        </details>
+        <details data-roles="physician">
+          <summary>Cloned notes and AI-suggested diagnoses</summary>
+          <p>Copy-pasted ("cloned") notes can carry outdated exam findings and errors from visit to visit.<sup><a href="#ref-tsou"></a></sup> An AI drafting tool creates a similar risk if it adds diagnoses or plans the physician never stated. Charted's physician template restates only the physician's dictated impressions as the problem list and never adds a differential or recommendation.</p>
+        </details>
+
+        <!-- ── Shared by all roles ── -->
+        <details>
+          <summary>Safer medication wording</summary>
+          <p>Some drug names are easily confused, for example hydralazine and hydroxyzine, or Celebrex and Celexa,<sup><a href="#ref-ismp"></a></sup> and some abbreviations are known to cause errors, such as "U" for units, "QD" for daily, and trailing zeros.<sup><a href="#ref-tjc"></a></sup> Charted's instructions tell the AI to flag sound-alike drugs and to avoid these abbreviations.</p>
         </details>
         <details>
           <summary>HIPAA and real patient data</summary>
-          <p>Real clinical use would involve protected health information (PHI). Under HIPAA, a vendor that handles PHI for a provider generally needs a business associate agreement (BAA), and the whole pipeline (speech recognition, AI model, hosting, and logs) would need to meet those requirements. This demo has none of that, which is why it must only be used with fictional cases.<sup><a href="#ref-5">[5]</a></sup></p>
-        </details>
-        <details>
-          <summary>Patient consent for recording</summary>
-          <p>Dictating near a patient, or recording a conversation with them, raises consent questions: patients should know when they're being recorded and what happens to the audio. Recording-consent laws also differ by state.</p>
-        </details>
-        <details>
-          <summary>New York State documentation standards (nurses and physicians)</summary>
-          <p>New York requires licensed health professionals to keep a record for each patient that "accurately reflects the evaluation and treatment of the patient"; failing to do so is professional misconduct for physicians and unprofessional conduct for other licensed professions, including nursing.<sup><a href="#ref-9">[9]</a></sup><sup><a href="#ref-10">[10]</a></sup> In hospitals, record entries must be legible, complete, and authenticated by the person responsible,<sup><a href="#ref-11">[11]</a></sup> and federal hospital rules add that entries must be dated and timed.<sup><a href="#ref-12">[12]</a></sup> Charted's nurse and physician templates therefore require a date and time (or [NOT STATED]), record the time of each intervention, document only what was dictated, and require your name and credentials before a note can be approved.</p>
-        </details>
-        <details>
-          <summary>Why faster documentation matters</summary>
-          <p>Documentation takes a large share of clinicians' time. One study of primary care physicians found they spent nearly 6 hours per workday in the electronic health record, about half of it on clerical and administrative tasks.<sup><a href="#ref-4">[4]</a></sup> Tools that speed up charting could give time back to patient care, but only if they don't trade speed for accuracy.</p>
-        </details>
-        <details>
-          <summary>Safer medication wording</summary>
-          <p>Some drug names are easily confused, for example hydralazine and hydroxyzine, or Celebrex and Celexa,<sup><a href="#ref-7">[7]</a></sup> and some abbreviations are known to cause errors, such as "U" for units, "QD" for daily, and trailing zeros.<sup><a href="#ref-8">[8]</a></sup> Charted's instructions tell the AI to flag sound-alike drugs and to avoid these abbreviations.</p>
+          <p>Real clinical use would involve protected health information (PHI). Under HIPAA, a vendor that handles PHI for a provider generally needs a business associate agreement (BAA), and the whole pipeline (speech recognition, AI model, hosting, and logs) would need to meet those requirements.<sup><a href="#ref-hhs"></a></sup> This demo has none of that, which is why it must only be used with fictional cases.</p>
         </details>
         <details>
           <summary>Local AI vs. cloud AI</summary>
@@ -275,32 +308,60 @@
         </details>
       </div>
 
-      <h3 class="subheading">Recommendations for EMS agencies and clinicians</h3>
-      <ul class="recommendations">
-        <li><strong>Keep a human as the author.</strong> Use AI to draft, never to sign. Require review of every AI-drafted chart.</li>
-        <li><strong>Never auto-fill boilerplate.</strong> Routine template sentences should be confirmed by the crew, not inserted by default.</li>
-        <li><strong>Make missing information visible.</strong> "Not stated" is safer than a plausible guess.</li>
-        <li><strong>Check AI output with code, not only prompts</strong>: for example, flag numbers that don't appear in the dictation.</li>
-        <li><strong>Test speech recognition across your crew's accents</strong> before deployment, and keep transcripts editable.</li>
-        <li><strong>Use only HIPAA-compliant vendors under a BAA</strong> for any real patient data, and tell patients when recording is used.</li>
-      </ul>
+      <!-- ── Recommendations, one list per role ── -->
+      <div data-roles="emt">
+        <h3 class="subheading">Recommendations for EMS agencies and crews</h3>
+        <ul class="recommendations">
+          <li><strong>Keep the crew as the author.</strong> Use AI to draft the narrative, never to sign or submit the PCR.</li>
+          <li><strong>Never auto-fill boilerplate.</strong> Routine template sentences should be confirmed by the crew, not inserted by default.</li>
+          <li><strong>Make missing information visible.</strong> "Not stated" is safer than a plausible guess, especially for times, vitals, and refusals.</li>
+          <li><strong>Check AI output with code, not only prompts</strong>: for example, flag unit numbers, priorities, or vitals that don't appear in the dictation.</li>
+          <li><strong>Test speech recognition in real conditions</strong> (sirens, radio traffic, different accents) before deployment, and keep transcripts editable.</li>
+          <li><strong>Use only HIPAA-compliant vendors under a BAA</strong> for any real patient data, and follow your agency's approved PCR system.</li>
+        </ul>
+      </div>
+      <div data-roles="nurse">
+        <h3 class="subheading">Recommendations for nursing units and nurse leaders</h3>
+        <ul class="recommendations">
+          <li><strong>Keep the nurse as the author.</strong> AI may draft a note or handoff, but the nurse reviews, authenticates, and owns it.</li>
+          <li><strong>Require a time for every action.</strong> Medications, interventions, notifications, and reassessments should each be timed, or visibly marked as not stated.</li>
+          <li><strong>Verify handoffs at the bedside.</strong> Confirm AI-drafted SBAR content with the receiving nurse instead of relying on the text alone.</li>
+          <li><strong>Flag sound-alike drugs and unit-less doses</strong> automatically, and never accept a dose without its unit.</li>
+          <li><strong>Avoid copy-forward.</strong> Each note should reflect the current assessment, not text carried over from an earlier shift.</li>
+          <li><strong>Use only HIPAA-compliant vendors under a BAA</strong>, and tell patients when recording is used.</li>
+        </ul>
+      </div>
+      <div data-roles="physician">
+        <h3 class="subheading">Recommendations for physician practices and hospitals</h3>
+        <ul class="recommendations">
+          <li><strong>Keep the physician as the author.</strong> AI may draft, but the physician reviews, authenticates, and is accountable for the note.</li>
+          <li><strong>Never let AI add a diagnosis or plan.</strong> The assessment and plan should restate only the physician's own clinical judgment.</li>
+          <li><strong>Double-check every dose and medication change</strong>, especially doses dictated without units.</li>
+          <li><strong>Avoid cloned notes.</strong> Each note should reflect the current encounter, not carried-forward findings.</li>
+          <li><strong>Tell patients when AI or recording is used</strong> during a visit, and get consent where required.</li>
+          <li><strong>Use only HIPAA-compliant vendors under a BAA</strong> for any real patient data.</li>
+        </ul>
+      </div>
 
       <h3 class="subheading">Sources</h3>
       <ol class="sources">
-        <li id="ref-1">Koenecke A, Nam A, Lake E, et al. Racial disparities in automated speech recognition. <em>Proceedings of the National Academy of Sciences</em>. 2020;117(14):7684–7689. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7149386/">pmc.ncbi.nlm.nih.gov/articles/PMC7149386</a></li>
-        <li id="ref-2">Zhou L, Blackley SV, Kowalski L, et al. Analysis of errors in dictated clinical documents assisted by speech recognition software and professional transcriptionists. <em>JAMA Network Open</em>. 2018;1(3):e180530. <a href="https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2687052">jamanetwork.com</a></li>
-        <li id="ref-3">Asgari E, et al. A framework to assess clinical safety and hallucination rates of LLMs for medical text summarisation. <em>npj Digital Medicine</em>. 2025. <a href="https://doi.org/10.1038/s41746-025-01670-7">doi.org/10.1038/s41746-025-01670-7</a></li>
-        <li id="ref-4">Arndt BG, Beasley JW, Watkinson MD, et al. Tethered to the EHR: primary care physician workload assessment using EHR event log data and time-motion observations. <em>Annals of Family Medicine</em>. 2017;15(5):419–426. <a href="https://www.annfammed.org/content/15/5/419">annfammed.org/content/15/5/419</a></li>
-        <li id="ref-5">U.S. Department of Health and Human Services. Business Associates (HIPAA guidance). <a href="https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/">hhs.gov</a></li>
-        <li id="ref-6">MDN Web Docs. Using the Web Speech API. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API">developer.mozilla.org</a></li>
-        <li id="ref-7">Institute for Safe Medication Practices (ISMP). List of Confused Drug Names. <a href="https://online.ecri.org/hubfs/ISMP/Resources/ISMP_ConfusedDrugNames.pdf">ISMP (PDF)</a></li>
-        <li id="ref-8">The Joint Commission. Facts about the Official "Do Not Use" List of Abbreviations. <a href="https://jointcommission.org/resources/news-and-multimedia/fact-sheets/facts-about-do-not-use-list">jointcommission.org</a></li>
-        <li id="ref-9">New York Education Law §6530(32), Definitions of professional misconduct. <a href="https://www.nysenate.gov/legislation/laws/EDN/6530">nysenate.gov</a></li>
-        <li id="ref-10">8 NYCRR §29.2(a)(3), General provisions for health professions (unprofessional conduct). <a href="https://www.law.cornell.edu/regulations/new-york/8-NYCRR-29.2">law.cornell.edu</a></li>
-        <li id="ref-11">10 NYCRR §405.10, Medical records (hospitals). <a href="https://www.law.cornell.edu/regulations/new-york/10-NYCRR-405.10">law.cornell.edu</a></li>
-        <li id="ref-12">42 CFR §482.24, Condition of participation: medical record services. <a href="https://www.law.cornell.edu/cfr/text/42/482.24">law.cornell.edu</a></li>
+        <li id="ref-koenecke">Koenecke A, Nam A, Lake E, et al. Racial disparities in automated speech recognition. <em>Proceedings of the National Academy of Sciences</em>. 2020;117(14):7684–7689. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7149386/">pmc.ncbi.nlm.nih.gov/articles/PMC7149386</a></li>
+        <li id="ref-zhou">Zhou L, Blackley SV, Kowalski L, et al. Analysis of errors in dictated clinical documents assisted by speech recognition software and professional transcriptionists. <em>JAMA Network Open</em>. 2018;1(3):e180530. <a href="https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2687052">jamanetwork.com</a></li>
+        <li id="ref-mdn">MDN Web Docs. Using the Web Speech API. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API">developer.mozilla.org</a></li>
+        <li id="ref-asgari">Asgari E, et al. A framework to assess clinical safety and hallucination rates of LLMs for medical text summarisation. <em>npj Digital Medicine</em>. 2025. <a href="https://doi.org/10.1038/s41746-025-01670-7">doi.org/10.1038/s41746-025-01670-7</a></li>
+        <li id="ref-nys-800" data-roles="emt">10 NYCRR Part 800, Emergency Medical Services (including §800.15, prehospital care reports). <a href="https://regulations.justia.com/states/new-york/title-10/chapter-vi/part-800/">regulations.justia.com</a></li>
+        <li id="ref-bems" data-roles="emt">New York State Department of Health, Bureau of EMS. Policy Statement 12-02 (prehospital care report documentation). <a href="https://www.health.ny.gov/professionals/ems/pdf/12-02.pdf">health.ny.gov (PDF)</a></li>
+        <li id="ref-nycrr-29" data-roles="nurse">8 NYCRR §29.2(a)(3), General provisions for health professions (unprofessional conduct). <a href="https://www.law.cornell.edu/regulations/new-york/8-NYCRR-29.2">law.cornell.edu</a></li>
+        <li id="ref-nys-6530" data-roles="physician">New York Education Law §6530(32), Definitions of professional misconduct. <a href="https://www.nysenate.gov/legislation/laws/EDN/6530">nysenate.gov</a></li>
+        <li id="ref-nycrr-405" data-roles="nurse physician">10 NYCRR §405.10, Medical records (hospitals). <a href="https://www.law.cornell.edu/regulations/new-york/10-NYCRR-405.10">law.cornell.edu</a></li>
+        <li id="ref-cfr-482" data-roles="nurse physician">42 CFR §482.24, Condition of participation: medical record services. <a href="https://www.law.cornell.edu/cfr/text/42/482.24">law.cornell.edu</a></li>
+        <li id="ref-hendrich" data-roles="nurse">Hendrich A, Chow MP, Skierczynski BA, Lu Z. A 36-hospital time and motion study: how do medical-surgical nurses spend their time? <em>The Permanente Journal</em>. 2008;12(3):25–34. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3037121/">pmc.ncbi.nlm.nih.gov/articles/PMC3037121</a></li>
+        <li id="ref-arndt" data-roles="physician">Arndt BG, Beasley JW, Watkinson MD, et al. Tethered to the EHR: primary care physician workload assessment using EHR event log data and time-motion observations. <em>Annals of Family Medicine</em>. 2017;15(5):419–426. <a href="https://www.annfammed.org/content/15/5/419">annfammed.org/content/15/5/419</a></li>
+        <li id="ref-tsou" data-roles="nurse physician">Tsou AY, Lehmann CU, Michel J, Solomon R, Possanza L, Gandhi T. Safe practices for copy and paste in the EHR: systematic review, recommendations, and novel model for health IT collaboration. <em>Applied Clinical Informatics</em>. 2017;8(1):12–34. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5373750/">pmc.ncbi.nlm.nih.gov/articles/PMC5373750</a></li>
+        <li id="ref-ismp">Institute for Safe Medication Practices (ISMP). List of Confused Drug Names. <a href="https://online.ecri.org/hubfs/ISMP/Resources/ISMP_ConfusedDrugNames.pdf">ISMP (PDF)</a></li>
+        <li id="ref-tjc">The Joint Commission. Facts about the Official "Do Not Use" List of Abbreviations. <a href="https://jointcommission.org/resources/news-and-multimedia/fact-sheets/facts-about-do-not-use-list">jointcommission.org</a></li>
+        <li id="ref-hhs">U.S. Department of Health and Human Services. Business Associates (HIPAA guidance). <a href="https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/">hhs.gov</a></li>
       </ol>
-
     </section>
   </main>
 
