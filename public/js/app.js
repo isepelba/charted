@@ -28,6 +28,7 @@ const state = {
   transcript: "",
   demoMode: false,
   demoLoaded: false,     // has the sample transcript been loaded in demo mode?
+  demoSampleText: "",    // the exact sample text, to tell if the visitor edited it
   serverAvailable: false, // false on the static online version (no AI server)
   draft: null,            // { sections, flags, not_stated }
   draftAi: "",            // which AI produced it, for the export header
@@ -158,7 +159,7 @@ function onTemplateChanged() {
     ? "required (NYS documentation standard)"
     : "optional";
   updateGate();
-  if (state.demoMode && state.demoLoaded) loadDemoTranscript();
+  if (state.demoMode && state.demoLoaded && state.transcript === state.demoSampleText) loadDemoTranscript();
 }
 
 els.roleOptions.addEventListener("change", (e) => {
@@ -244,18 +245,21 @@ els.clearTranscriptBtn.addEventListener("click", () => {
 // ═════════════════════════════════════════════════════════════════════════
 // DEMO MODE
 // ═════════════════════════════════════════════════════════════════════════
-// The transcript box starts EMPTY. "Load sample case" fills it with the
-// fictional sample for the chosen role and note type; "Generate" then
-// returns that sample's pre-written draft. The box is read-only in demo
-// mode, because the pre-written draft only matches the sample transcript.
+// The transcript box starts EMPTY, and dictation and typing still work, so
+// visitors can try speech-to-text. "Load sample case" fills in the fictional
+// sample for the chosen role and note type, and Generate returns that
+// sample's pre-written draft. For any other text, Generate explains that
+// live AI drafting isn't available here, instead of showing a draft that
+// doesn't match what was said. Honesty matters more than a flashy demo.
 
 const PLACEHOLDER_LIVE = "Press Start dictation and speak, or type/paste a fictional case here.";
-const PLACEHOLDER_DEMO = "Demo mode: click \u201cLoad sample case\u201d to fill in a fictional example.";
+const PLACEHOLDER_DEMO = "Dictate or type to try speech-to-text, or click \u201cLoad sample case\u201d for a fictional example with a pre-written draft.";
 
 function loadDemoTranscript() {
   const demo = getDemoCase(state.role, state.noteType);
   els.transcriptInput.value = demo ? demo.transcript : "";
   state.demoLoaded = Boolean(demo);
+  state.demoSampleText = demo ? demo.transcript : "";
   els.loadSampleBtn.textContent = "Reload sample case";
   syncTranscript();
 }
@@ -265,9 +269,6 @@ els.loadSampleBtn.addEventListener("click", loadDemoTranscript);
 function setDemoMode(on) {
   state.demoMode = on;
   els.demoToggle.checked = on;
-  els.transcriptInput.readOnly = on;
-  els.micBtn.disabled = on;
-  els.clearTranscriptBtn.disabled = on;
   if (on) {
     if (els.micBtn.getAttribute("aria-pressed") === "true") dictation?.stop();
     els.transcriptInput.value = "";
@@ -277,8 +278,8 @@ function setDemoMode(on) {
     els.transcriptInput.placeholder = PLACEHOLDER_DEMO;
     syncTranscript();
     els.demoNotice.textContent = state.serverAvailable
-      ? "Demo mode: choose a role and note type, then click \u201cLoad sample case\u201d. Generate shows a pre-written draft, so no AI runs."
-      : "You're viewing the online demo. Live AI drafting runs only on the presenter's own computer, so this version uses fictional sample cases with pre-written drafts. Choose a role and note type, then click \u201cLoad sample case\u201d. The review and export steps work fully.";
+      ? "Demo mode: choose a role and note type, then click \u201cLoad sample case\u201d. Generate shows a pre-written draft, so no AI runs. You can still dictate or type to try speech-to-text."
+      : "Try dictating or typing to see speech-to-text in action. To see a full draft, choose a role and note type, then click \u201cLoad sample case\u201d. The review, approval and export steps work fully.";
     els.demoNotice.hidden = false;
   } else {
     els.transcriptInput.value = "";
@@ -330,8 +331,29 @@ function setGenerating(on) {
   updateGenerateButton();
 }
 
+/** Shows a message above the review panels (red for errors, neutral for info). */
+function showGenerateMessage(text, isError) {
+  els.generateError.textContent = text;
+  els.generateError.classList.toggle("is-error", isError);
+  els.generateError.classList.toggle("is-info", !isError);
+  els.generateError.hidden = false;
+}
+
 els.generateBtn.addEventListener("click", async () => {
   els.generateError.hidden = true;
+
+  // Demo mode + the visitor's own text: there is no AI to draft it, so say so.
+  const sample = getDemoCase(state.role, state.noteType);
+  if (state.demoMode && state.transcript.trim() !== (sample?.transcript ?? "").trim()) {
+    showGenerateMessage(
+      state.serverAvailable
+        ? "Demo mode only drafts the sample cases. Turn demo mode off to draft your own text with the live AI, or click \u201cLoad sample case\u201d."
+        : "Live AI drafting isn't available in this online demo. It runs on the presenter's own computer. To see how a draft and review work, click \u201cLoad sample case\u201d above.",
+      false
+    );
+    els.generateError.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   // Freeze a copy of what's being sent, so the side-by-side view shows
   // exactly the transcript the AI saw.
   const sentTranscript = state.transcript.trim();
@@ -346,8 +368,7 @@ els.generateBtn.addEventListener("click", async () => {
     showDraft(result.note);
     els.draftPanel.closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
-    els.generateError.textContent = err.message;
-    els.generateError.hidden = false;
+    showGenerateMessage(err.message, true);
   } finally {
     setGenerating(false);
   }
@@ -452,6 +473,8 @@ syncTranscript();
     // No server (e.g. the GitHub Pages copy): demo mode is the only option.
     state.serverAvailable = false;
     els.demoToggle.disabled = true;
+    els.demoToggle.closest(".switch").hidden = true; // a locked switch is confusing
+    $("online-demo-label").hidden = false;
     setDemoMode(true);
   }
   showAiStatus();
