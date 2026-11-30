@@ -18,6 +18,20 @@ export const ROLES = {
     label: "EMT / Paramedic",
     description: "Prehospital patient care report (PCR) narrative",
     noteTypes: {
+      // Listed first, so it's the default for EMTs.
+      narrative: {
+        id: "narrative",
+        label: "Narrative (agency template)",
+        sections: ["Narrative"],
+        // A single-section note, so the preview shows its paragraph outline instead.
+        outline: [
+          "Dispatch & arrival",
+          "Patient contact & vitals",
+          "ALS intercept (if any)",
+          "Transport & transfer of care, or refusal",
+          "Return to service",
+        ],
+      },
       chart: {
         id: "chart",
         label: "CHART narrative",
