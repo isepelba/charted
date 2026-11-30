@@ -1,9 +1,10 @@
 /*
  * styles.css — Responsive, accessible styling.
  *
- * Visual direction: calm, clinical, modern. A soft teal-blue brand color,
- * plenty of white space, rounded cards with gentle shadows, and a clear
- * step-by-step flow (1 → 2 → 3).
+ * Visual direction: elegant and classic. A warm cream background, serif
+ * typefaces in the spirit of Times New Roman (Garamond family), deep navy
+ * text and buttons with muted gold accents, and a clear step-by-step
+ * flow (1 → 2 → 3).
  *
  * Accessibility choices (good talking points):
  *  - Colors are defined once as variables ("design tokens") and chosen to
@@ -17,58 +18,66 @@
  */
 
 :root {
-  /* Surfaces */
-  --bg: #f3f6f9;
-  --bg-accent: #e3eef5;
-  --surface: #ffffff;
-  --surface-2: #f7f9fb;
-  --border: #d5dde5;
+  /* Fonts: Garamond-style serifs, falling back to Times New Roman */
+  --font-body: "EB Garamond", "Times New Roman", Times, Georgia, serif;
+  --font-display: "Cormorant Garamond", "Times New Roman", Times, Georgia, serif;
 
-  /* Text */
-  --text: #14202b;
-  --text-muted: #4d5b69;
+  /* Surfaces: warm cream and ivory */
+  --bg: #f7f1e5;
+  --bg-accent: #efe4cf;
+  --surface: #fffcf5;
+  --surface-2: #faf5ea;
+  --border: #e2d6bf;
 
-  /* Brand (teal-blue). #0e6e8c on white = 5.6:1 contrast */
-  --primary: #0e6e8c;
-  --primary-hover: #0a5870;
-  --primary-text: #ffffff;
-  --primary-soft: #e4f2f7;
+  /* Text: deep ink. #1c2333 on cream = ~14:1 contrast */
+  --text: #1c2333;
+  --text-muted: #5b5244;
+
+  /* Brand: deep navy. #22385c on ivory = ~11:1 contrast */
+  --primary: #22385c;
+  --primary-hover: #182a47;
+  --primary-text: #fffcf5;
+  --primary-soft: #ebe6db;
+
+  /* Accent: muted gold, used for decorative lines only (not text) */
+  --gold: #b08d4a;
 
   /* Status */
-  --warning-bg: #fff6dc;
-  --warning-border: #d9a514;
-  --warning-text: #4a3600;
-  --danger: #b42318;
-  --success: #17703a;
-  --focus: #f59e0b;
+  --warning-bg: #f8ecd0;
+  --warning-border: #b08d4a;
+  --warning-text: #4a3608;
+  --danger: #9b2c2c;
+  --success: #2f6b3a;
+  --focus: #c98a1a;
 
-  /* Shape + depth */
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow: 0 1px 2px rgba(16, 32, 48, 0.06), 0 4px 16px rgba(16, 32, 48, 0.06);
+  /* Shape + depth: softer corners and very light shadows feel more refined */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --shadow: 0 1px 2px rgba(60, 45, 20, 0.05), 0 6px 20px rgba(60, 45, 20, 0.06);
   --tap: 48px;               /* minimum touch-target size */
 }
 
-/* Dark mode follows the operating-system setting. */
+/* Dark mode follows the operating-system setting: warm espresso tones. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f151b;
-    --bg-accent: #13202a;
-    --surface: #18212a;
-    --surface-2: #1d2832;
-    --border: #2f3d4a;
-    --text: #e9eef3;
-    --text-muted: #a9b6c3;
-    --primary: #5cc3e0;
-    --primary-hover: #84d3ea;
-    --primary-text: #062029;
-    --primary-soft: #16323d;
-    --warning-bg: #33290b;
-    --warning-border: #d9a514;
-    --warning-text: #fbe3a0;
-    --danger: #ff8b80;
-    --success: #6fd69a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+    --bg: #1a1713;
+    --bg-accent: #241f18;
+    --surface: #221e19;
+    --surface-2: #2a251f;
+    --border: #3d362c;
+    --text: #f1eadc;
+    --text-muted: #c2b6a1;
+    --primary: #d9be86;
+    --primary-hover: #e8d2a3;
+    --primary-text: #1a1713;
+    --primary-soft: #342d22;
+    --gold: #c9a764;
+    --warning-bg: #33291a;
+    --warning-border: #c9a764;
+    --warning-text: #f3dfb5;
+    --danger: #f08b80;
+    --success: #8fcf98;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
   }
 }
 
@@ -79,9 +88,9 @@
 
 body {
   margin: 0;
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 1.0625rem;      /* ~17px: easier to read on phones */
-  line-height: 1.55;
+  font-family: var(--font-body);
+  font-size: 1.1875rem;      /* ~19px: Garamond runs small, so we size it up for readability */
+  line-height: 1.6;
   color: var(--text);
   background:
     radial-gradient(1200px 400px at 50% -100px, var(--bg-accent), transparent 70%),
@@ -90,7 +99,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+}
 
 /* ── Skip link: hidden until focused with Tab ── */
 .skip-link {
@@ -128,7 +142,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
   color: var(--warning-text);
   border-bottom: 1px solid var(--warning-border);
   text-align: center;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
 }
 .safety-banner svg { flex-shrink: 0; }
 
@@ -154,17 +168,19 @@ main,
   width: 3rem;
   height: 3rem;
   flex-shrink: 0;
-  border-radius: 14px;
-  background: linear-gradient(135deg, var(--primary), #2aa198);
-  color: #fff;
-  box-shadow: var(--shadow);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--gold); /* thin gold ring */
 }
 .app-header h1 {
   margin: 0;
-  font-size: clamp(1.4rem, 4vw, 1.9rem);
-  font-weight: 700;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-weight: 600;
 }
-.subtitle { margin: 0.15rem 0 0; color: var(--text-muted); }
+.subtitle { margin: 0.1rem 0 0; color: var(--text-muted); font-style: italic; }
+/* Thin gold rule under the header */
+.app-header { border-bottom: 1px solid var(--gold); margin-bottom: 1.75rem; }
 
 /* ── Cards (one per step) ── */
 .card {
@@ -183,19 +199,20 @@ main,
   align-items: center;
   gap: 0.7rem;
   margin: 0 0 1.1rem;
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.6rem;
+  font-weight: 600;
 }
 .step-num {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.1rem;
+  height: 2.1rem;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--primary-soft);
+  border: 1px solid var(--gold);
   color: var(--primary);
-  font-size: 0.95rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
@@ -242,7 +259,7 @@ main,
   accent-color: var(--primary);
 }
 .choice-title { font-weight: 600; display: block; }
-.choice-desc { color: var(--text-muted); font-size: 0.92rem; }
+.choice-desc { color: var(--text-muted); font-size: 1.02rem; }
 
 /* Highlight the selected card. :has() is supported in all current browsers. */
 .choice:has(input:checked) {
@@ -304,7 +321,7 @@ main,
   padding: 1rem;
   min-width: 0;                 /* prevents long words from overflowing the grid */
 }
-.panel h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+.panel h3 { margin: 0 0 0.5rem; font-size: 1.35rem; }
 
 .placeholder-text { color: var(--text-muted); font-style: italic; margin: 0; }
 
@@ -315,13 +332,14 @@ main,
   justify-content: center;
   gap: 0.5rem;
   min-height: var(--tap);
-  padding: 0.6rem 1.15rem;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
+  padding: 0.6rem 1.3rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--text);
+  color: var(--primary);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
 }
@@ -378,7 +396,7 @@ main,
   border-left: 4px solid var(--warning-border);
   background: var(--warning-bg);
   color: var(--warning-text);
-  font-size: 0.93rem;
+  font-size: 1.05rem;
 }
 .dictation-controls {
   display: flex;
@@ -392,7 +410,7 @@ main,
   flex-direction: column;
   gap: 0.3rem;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--text-muted);
 }
 select,
@@ -444,7 +462,7 @@ textarea:focus {
   align-items: center;
   gap: 0.75rem;
 }
-.word-count { color: var(--text-muted); font-size: 0.92rem; margin-left: auto; }
+.word-count { color: var(--text-muted); font-size: 1.02rem; margin-left: auto; }
 
 /* ── Generate row ── */
 .generate-row {
@@ -463,7 +481,7 @@ textarea:focus {
   align-items: center;
   gap: 0.5rem;
   color: var(--text-muted);
-  font-size: 0.93rem;
+  font-size: 1.05rem;
 }
 .ai-status::before {
   content: "";
@@ -495,7 +513,8 @@ textarea:focus {
   border-radius: 999px;
   background: var(--warning-bg);
   color: var(--warning-text);
-  font-size: 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
   font-weight: 600;
   vertical-align: middle;
 }
@@ -525,7 +544,7 @@ textarea:focus {
   padding-top: 0.5rem;
   padding-bottom: 2.5rem;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 1rem;
   text-align: center;
 }
 
