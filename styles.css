@@ -771,3 +771,23 @@ mark {
   font-size: 1.5rem;
   font-style: italic;
 }
+
+/* ── Authentication field + references ── */
+.author-field { margin-bottom: 1rem; }
+.author-field input {
+  width: 100%;
+  max-width: 32rem;
+  min-height: var(--tap);
+  padding: 0 0.9rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.author-field input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.required-tag { font-weight: 400; font-size: 0.95rem; color: var(--text-muted); font-style: italic; }
+sup a { color: var(--primary); text-decoration: none; font-size: 0.8em; }
+.sources { padding-left: 1.6rem; color: var(--text); font-size: 1rem; }
+.sources a { color: var(--primary); word-break: break-word; }
+.sources li:target { background: var(--warning-bg); }

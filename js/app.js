@@ -14,7 +14,7 @@
  * database, so refreshing or closing the tab erases everything.
  */
 
-import { ROLES, defaultNoteType } from "./templates.js";
+import { ROLES, defaultNoteType, REQUIRES_AUTHENTICATION } from "./templates.js";
 import { createDictation, isSpeechSupported } from "./dictation.js";
 import * as api from "./api.js";
 import { getDemoCase, generateDemoNote } from "./demo.js";
@@ -64,6 +64,8 @@ const els = {
   // Review + export
   reviewTools: $("review-tools"),
   flagList: $("flag-list"),
+  authorName: $("author-name"),
+  authorRequired: $("author-required"),
   reviewedCheck: $("reviewed-check"),
   gateReason: $("gate-reason"),
   copyBtn: $("copy-btn"),
@@ -128,6 +130,11 @@ function renderSectionPreview() {
 
 function onTemplateChanged() {
   renderSectionPreview();
+  // Nurse and physician notes must be authenticated (NYS documentation standard).
+  els.authorRequired.textContent = REQUIRES_AUTHENTICATION.has(state.role)
+    ? "required (NYS documentation standard)"
+    : "optional";
+  updateGate();
   if (state.demoMode) loadDemoTranscript();
 }
 
@@ -335,6 +342,10 @@ function onReviewChange({ edited }) {
 function updateGate() {
   if (!state.draft) return;
   const reasons = blockingReasons(state.draft, state.review);
+  // NYS standard: nurse/physician entries must be authenticated by the author.
+  if (REQUIRES_AUTHENTICATION.has(state.role) && !els.authorName.value.trim()) {
+    reasons.push("enter your name and credentials (NYS documentation standard)");
+  }
   const canAttest = reasons.length === 0;
   if (!canAttest) state.reviewed = false;
 
@@ -351,6 +362,9 @@ function updateGate() {
   els.downloadBtn.disabled = !state.reviewed;
 }
 
+// Changing the name after approval also withdraws approval.
+els.authorName.addEventListener("input", () => onReviewChange({ edited: true }));
+
 els.reviewedCheck.addEventListener("change", () => {
   state.reviewed = els.reviewedCheck.checked;
   state.reviewedAt = new Date();
@@ -365,6 +379,7 @@ function exportText() {
     noteLabel: role.noteTypes[state.noteType].label,
     aiLabel: state.draftAi,
     reviewedAt: state.reviewedAt,
+    author: els.authorName.value.trim(),
   });
 }
 
@@ -387,7 +402,7 @@ els.downloadBtn.addEventListener("click", () => {
 
 renderRoles();
 renderNoteTypes();
-renderSectionPreview();
+onTemplateChanged();
 syncTranscript();
 
 (async () => {

@@ -10,7 +10,7 @@
  */
 
 /** Builds the final plain-text note. */
-export function buildExportText(note, { noteLabel, roleLabel, aiLabel, reviewedAt }) {
+export function buildExportText(note, { noteLabel, roleLabel, aiLabel, reviewedAt, author }) {
   const header = [
     `${roleLabel}: ${noteLabel}`,
     `Drafted with AI assistance (${aiLabel}) and reviewed by the clinician on ${reviewedAt.toLocaleString()}.`,
@@ -23,7 +23,12 @@ export function buildExportText(note, { noteLabel, roleLabel, aiLabel, reviewedA
       ? note.sections[0].content
       : note.sections.map((s) => `${s.heading.toUpperCase()}\n${s.content}`).join("\n\n");
 
-  return `${header}\n\n${body}\n`;
+  // Authentication line (NYS: entries must be authenticated, dated and timed).
+  const signature = author
+    ? `\n\nAuthenticated by: ${author}\nDate/time: ${reviewedAt.toLocaleString()}`
+    : "";
+
+  return `${header}\n\n${body}${signature}\n`;
 }
 
 /** Copies text to the clipboard. Returns true on success. */
