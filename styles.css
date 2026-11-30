@@ -813,3 +813,11 @@ sup a { color: var(--primary); text-decoration: none; font-size: 0.8em; }
   /* In dark mode the brand color is gold, so use bright text instead for contrast. */
   .purpose-heading .brand-word { color: var(--text); }
 }
+
+/* ── Online demo label + neutral info message ── */
+.online-demo-label { margin: 0; flex: 1 1 20rem; }
+.status-box.is-info {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-color: var(--warning-border);
+}
