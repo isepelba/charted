@@ -27,6 +27,7 @@ const state = {
   noteType: defaultNoteType("emt"),
   transcript: "",
   demoMode: false,
+  demoLoaded: false,     // has the sample transcript been loaded in demo mode?
   serverAvailable: false, // false on the static online version (no AI server)
   draft: null,            // { sections, flags, not_stated }
   draftAi: "",            // which AI produced it, for the export header
@@ -55,6 +56,7 @@ const els = {
   // Demo mode
   demoToggle: $("demo-toggle"),
   demoNotice: $("demo-notice"),
+  loadSampleBtn: $("load-sample-btn"),
   // Generation
   generateBtn: $("generate-btn"),
   aiStatus: $("ai-status"),
@@ -156,7 +158,7 @@ function onTemplateChanged() {
     ? "required (NYS documentation standard)"
     : "optional";
   updateGate();
-  if (state.demoMode) loadDemoTranscript();
+  if (state.demoMode && state.demoLoaded) loadDemoTranscript();
 }
 
 els.roleOptions.addEventListener("change", (e) => {
@@ -242,15 +244,23 @@ els.clearTranscriptBtn.addEventListener("click", () => {
 // ═════════════════════════════════════════════════════════════════════════
 // DEMO MODE
 // ═════════════════════════════════════════════════════════════════════════
-// Loads a fictional sample transcript; "Generate" returns a pre-written
-// draft. In demo mode the transcript is read-only, because the sample
-// draft only matches the sample transcript.
+// The transcript box starts EMPTY. "Load sample case" fills it with the
+// fictional sample for the chosen role and note type; "Generate" then
+// returns that sample's pre-written draft. The box is read-only in demo
+// mode, because the pre-written draft only matches the sample transcript.
+
+const PLACEHOLDER_LIVE = "Press Start dictation and speak, or type/paste a fictional case here.";
+const PLACEHOLDER_DEMO = "Demo mode: click \u201cLoad sample case\u201d to fill in a fictional example.";
 
 function loadDemoTranscript() {
   const demo = getDemoCase(state.role, state.noteType);
   els.transcriptInput.value = demo ? demo.transcript : "";
+  state.demoLoaded = Boolean(demo);
+  els.loadSampleBtn.textContent = "Reload sample case";
   syncTranscript();
 }
+
+els.loadSampleBtn.addEventListener("click", loadDemoTranscript);
 
 function setDemoMode(on) {
   state.demoMode = on;
@@ -260,13 +270,21 @@ function setDemoMode(on) {
   els.clearTranscriptBtn.disabled = on;
   if (on) {
     if (els.micBtn.getAttribute("aria-pressed") === "true") dictation?.stop();
-    loadDemoTranscript();
+    els.transcriptInput.value = "";
+    state.demoLoaded = false;
+    els.loadSampleBtn.textContent = "Load sample case";
+    els.loadSampleBtn.hidden = false;
+    els.transcriptInput.placeholder = PLACEHOLDER_DEMO;
+    syncTranscript();
     els.demoNotice.textContent = state.serverAvailable
-      ? "Demo mode: a fictional sample case is loaded. Generate shows a pre-written draft, so no AI runs. Pick another role or note type to see its sample."
-      : "You're viewing the online demo. Live AI drafting runs only on the presenter's own computer, so this version shows fictional sample cases with pre-written drafts. The review and export steps work fully. Pick any role or note type to see its sample.";
+      ? "Demo mode: choose a role and note type, then click \u201cLoad sample case\u201d. Generate shows a pre-written draft, so no AI runs."
+      : "You're viewing the online demo. Live AI drafting runs only on the presenter's own computer, so this version uses fictional sample cases with pre-written drafts. Choose a role and note type, then click \u201cLoad sample case\u201d. The review and export steps work fully.";
     els.demoNotice.hidden = false;
   } else {
     els.transcriptInput.value = "";
+    state.demoLoaded = false;
+    els.loadSampleBtn.hidden = true;
+    els.transcriptInput.placeholder = PLACEHOLDER_LIVE;
     syncTranscript();
     els.demoNotice.hidden = true;
   }
