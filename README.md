@@ -27,6 +27,7 @@ public/            Frontend (plain HTML, CSS, JavaScript; no framework)
   js/templates.js  Roles and note types shown in the UI
   js/dictation.js  Web Speech API wrapper
   js/api.js        Calls our server (no keys in the browser)
+  js/config.js     Where the online copy finds the live AI server
   js/review.js     Editable draft, highlights, approval gate
   js/export.js     Copy / download
   js/demo.js       Demo mode
@@ -36,7 +37,7 @@ server/
   generateNote.js  Pipeline: validate → prompt → AI → verify
   prompts.js       All AI instructions (layered prompt design)
   verify.js        Code-based checks of the AI output
-  providers/       ollama.js (free, local, default) and claude.js (optional, paid)
+  providers/       ollama.js (free, local, default), gemini.js (free tier, online), claude.js (optional, paid)
 scripts/
   build-demo.mjs   Rebuilds demo-data.js from the demo cases
 ```
@@ -66,10 +67,22 @@ Keep the Ollama app running in the menu bar. If the AI isn't available, switch o
 
 | Setting | Meaning |
 |---|---|
-| `AI_PROVIDER` | `ollama` (free, local, default) or `claude` (Anthropic API, paid) |
+| `AI_PROVIDER` | `ollama` (free, local, default), `gemini` (Google free tier, used online) or `claude` (Anthropic API, paid) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Only needed when `AI_PROVIDER=gemini` |
 | `OLLAMA_MODEL` | Local model, e.g. `gemma3:12b` or the faster `gemma3:4b` |
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Only needed when `AI_PROVIDER=claude` |
 | `PORT` | Web server port (default 3000) |
+
+## Live AI online (Render + Gemini free tier)
+
+The online site can generate real drafts by calling a free server on Render that uses Google's Gemini API free tier.
+
+1. Get a free Gemini API key at https://aistudio.google.com/apikey
+2. Sign in to https://render.com with GitHub → **New** → **Blueprint** → pick this repo. Render reads `render.yaml`.
+3. When asked, paste the Gemini key as `GEMINI_API_KEY`, then click **Apply**.
+4. Copy the Render address (e.g. `https://charted-xxxx.onrender.com`) into `LIVE_API_URL` in `public/js/config.js`, and republish GitHub Pages.
+
+The server only accepts browser requests from the sites in `ALLOWED_ORIGINS`, and limits usage (15 drafts per visitor per hour, 300 per day) to protect the free quota. On the free tier, Google may use submitted content to improve its products, so use fictional cases only. The free Render server sleeps when idle and takes up to a minute to wake.
 
 ## Online demo (GitHub Pages)
 

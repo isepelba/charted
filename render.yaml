@@ -1,0 +1,23 @@
+# render.yaml — tells Render (https://render.com) how to run Charted's server for free.
+# Render reads this when you create a "Blueprint" from the GitHub repo.
+services:
+  - type: web
+    name: charted
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest
+      - key: GEMINI_API_KEY
+        sync: false          # Render asks you to paste this secret; it is never stored in GitHub
+      - key: ALLOWED_ORIGINS
+        value: https://isepelba.github.io
+      - key: RATE_LIMIT_PER_HOUR
+        value: "15"
+      - key: RATE_LIMIT_PER_DAY
+        value: "300"

@@ -303,6 +303,7 @@ function updateGenerateButton() {
 }
 
 let health = null;
+let connecting = true; // true while the first health check is in progress
 
 /** Shows which AI is configured next to the Generate button. */
 async function showAiStatus() {
@@ -312,8 +313,13 @@ async function showAiStatus() {
     els.aiStatus.classList.toggle("is-problem", !ready);
   };
   if (state.demoMode) return set("Demo mode: pre-written sample drafts", true);
+  if (connecting) return set("Connecting to live AI… (the free online server can take up to a minute to wake up)", false);
   if (!health) return set("AI server not running. Start it with: npm start", false);
-  const label = health.provider === "claude" ? "Claude (cloud)" : "Local AI";
+  const label = {
+    claude: "Claude (cloud)",
+    gemini: "Live AI: Google Gemini (cloud, free tier)",
+    ollama: "Local AI",
+  }[health.provider] ?? "AI";
   set(health.ready ? `${label} ready: ${health.model}` : `${label} not ready. ${health.message}`, health.ready);
 }
 
@@ -466,10 +472,13 @@ onTemplateChanged();
 syncTranscript();
 
 (async () => {
+  showAiStatus(); // "Connecting to live AI…"
   try {
     health = await api.getHealth();
     state.serverAvailable = true;
+    connecting = false;
   } catch {
+    connecting = false;
     // No server (e.g. the GitHub Pages copy): demo mode is the only option.
     state.serverAvailable = false;
     els.demoToggle.disabled = true;

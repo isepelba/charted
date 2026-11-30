@@ -7,7 +7,7 @@
  *   3. Send it to the chosen AI provider (Ollama by default, or Claude).
  *   4. Check the result in code (verify.js).
  *
- * The provider is picked by AI_PROVIDER in .env, so switching AI models
+ * The provider is picked by AI_PROVIDER in .env (ollama, gemini, or claude), so switching AI models
  * means changing one line of configuration, not the code.
  *
  * PRIVACY: nothing here writes the transcript or note to disk, a database,
@@ -19,9 +19,17 @@ import { verifyNote } from "./verify.js";
 import { NoteError } from "./errors.js";
 import { generateWithOllama, OLLAMA_MODEL } from "./providers/ollama.js";
 import { generateWithClaude, CLAUDE_MODEL } from "./providers/claude.js";
+import { generateWithGemini, GEMINI_MODEL } from "./providers/gemini.js";
 
 export const PROVIDER = (process.env.AI_PROVIDER || "ollama").toLowerCase();
-export const MODEL = PROVIDER === "claude" ? CLAUDE_MODEL : OLLAMA_MODEL;
+// Which engine writes the draft. Same prompt, same checks, different AI.
+const PROVIDERS = {
+  ollama: { run: generateWithOllama, model: OLLAMA_MODEL }, // free, local (laptop)
+  gemini: { run: generateWithGemini, model: GEMINI_MODEL }, // free tier, cloud (online version)
+  claude: { run: generateWithClaude, model: CLAUDE_MODEL }, // paid, cloud (optional)
+};
+if (!PROVIDERS[PROVIDER]) throw new Error(`Unknown AI_PROVIDER "${PROVIDER}". Use ollama, gemini, or claude.`);
+export const MODEL = PROVIDERS[PROVIDER].model;
 
 // Upper limit on transcript size: about 20 minutes of dictation. Stops
 // accidental (or deliberate) huge requests.
@@ -47,7 +55,7 @@ export async function generateNote({ role, noteType, transcript }) {
   };
 
   // ── 3. Call the AI ──
-  const raw = PROVIDER === "claude" ? await generateWithClaude(prompt) : await generateWithOllama(prompt);
+  const raw = await PROVIDERS[PROVIDER].run(prompt);
 
   // ── 4. Verify in code ──
   const note = verifyNote(raw, transcript, getTemplateHeadings(role, noteType));
