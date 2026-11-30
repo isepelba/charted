@@ -2,7 +2,7 @@
 
 **Dictate. Draft. Review.** Charted is a student project for IAI 105 (Introduction to AI). It helps EMTs, nurses and physicians turn a dictated or typed description of a (fictional) case into a structured draft chart. An AI writes the draft; the clinician must review and approve it before it can be exported.
 
-> ⚠️ **Demo only.** Use fictional data. Never enter real patient information. Not a medical device.
+> ⚠️ Use fictional data only. **Never enter real patient information.** Not a medical device.
 
 - **Online demo (demo mode, no live AI):** https://isepelba.github.io/clinical-dictation-assistant/
 - **Live version:** runs on your own computer with a free local AI model (instructions below).
