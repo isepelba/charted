@@ -63,20 +63,20 @@
    and the same gold accents. All text pairs meet WCAG AA contrast. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111c33;            /* deep navy */
-    --bg-accent: #1a2a4a;
-    --surface: #17243f;       /* cards: slightly lighter navy */
-    --surface-2: #1d2c4b;
-    --border: #34476d;
-    --text: #f4ecdc;          /* cream: ~14:1 on the navy background */
+    --bg: #070d1a;            /* very deep navy */
+    --bg-accent: #0f1a30;
+    --surface: #0c1526;       /* cards: slightly lighter navy */
+    --surface-2: #111d33;
+    --border: #2a3b5e;
+    --text: #f4ecdc;          /* cream: ~17:1 on the navy background */
     --text-muted: #cbbfa6;
     --primary: #f4ecdc;       /* cream buttons... */
     --primary-hover: #fffaf0;
-    --primary-text: #17243f;  /* ...with navy text */
-    --primary-soft: #243659;
+    --primary-text: #0c1526;  /* ...with navy text */
+    --primary-soft: #1a2a48;
     --gold: #c9a764;
     --gold-text: #dcc28c;
-    --warning-bg: #2e2f3a;
+    --warning-bg: #231f1c;
     --warning-border: #c9a764;
     --warning-text: #f3dfb5;
     --danger: #ff9e94;
@@ -620,7 +620,7 @@ mark {
 .mark-review  { background: #fde2c8; color: #7a2e00; outline: 1px solid #c2652a; white-space: normal; }
 .mark-confirm { background: #dfe6f2; color: #1f3561; outline: 1px solid #5b72a3; }
 @media (prefers-color-scheme: dark) {
-  .mark-missing { background: #2a3858; color: #e9dfcc; outline-color: #8f9bb8; }
+  .mark-missing { background: #222f4b; color: #e9dfcc; outline-color: #8f9bb8; }
   .mark-review  { background: #4a2f24; color: #ffd2b0; outline-color: #e08a56; }
   .mark-confirm { background: #24406b; color: #d6e4ff; outline-color: #8aa6dd; }
 }
