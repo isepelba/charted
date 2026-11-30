@@ -570,7 +570,14 @@ textarea:focus {
 @media (pointer: coarse) { .btn-small { min-height: var(--tap); } }
 
 /* ── Demo mode switch ── */
-.demo-row { margin: 0 0 1rem; }
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1rem;
+}
 .switch {
   position: relative;
   display: inline-flex;

@@ -89,8 +89,10 @@
         <label class="switch">
           <input type="checkbox" id="demo-toggle" role="switch" />
           <span class="switch-track" aria-hidden="true"></span>
-          <span><strong>Demo mode</strong>: load a fictional sample case and a pre-written draft (no AI or microphone needed)</span>
+          <span><strong>Demo mode</strong>: try Charted with fictional sample cases and pre-written drafts (no AI or microphone needed)</span>
         </label>
+        <!-- Shown only in demo mode: fills the transcript with the fictional sample on request. -->
+        <button type="button" class="btn" id="load-sample-btn" hidden>Load sample case</button>
       </div>
       <p class="status-box" id="demo-notice" hidden></p>
 
