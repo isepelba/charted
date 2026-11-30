@@ -128,8 +128,29 @@ function renderSectionPreview() {
   );
 }
 
+/**
+ * Shows only the "How Charted works" content for the current role
+ * (elements with data-roles="..."), then renumbers the reference links
+ * so [1], [2], ... always match the order of the visible Sources list.
+ */
+function applyRoleContent() {
+  document.querySelectorAll("[data-roles]").forEach((el) => {
+    el.hidden = !el.dataset.roles.split(" ").includes(state.role);
+  });
+  $("about-role").textContent = ROLES[state.role].label;
+
+  const visibleSources = [...document.querySelectorAll(".sources li")].filter((li) => !li.hidden);
+  const number = new Map(visibleSources.map((li, i) => [li.id, i + 1]));
+  document.querySelectorAll('sup a[href^="#ref-"]').forEach((a) => {
+    const n = number.get(a.getAttribute("href").slice(1));
+    a.textContent = n ? `[${n}]` : "";
+    a.setAttribute("aria-label", n ? `Source ${n}` : "");
+  });
+}
+
 function onTemplateChanged() {
   renderSectionPreview();
+  applyRoleContent();
   // Nurse and physician notes must be authenticated (NYS documentation standard).
   els.authorRequired.textContent = REQUIRES_AUTHENTICATION.has(state.role)
     ? "required (NYS documentation standard)"
