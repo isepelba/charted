@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Clinical Dictation Assistant (Student Demo)</title>
   <meta name="description" content="Student AI-course demo: dictate a clinical note and get a structured draft for human review. Fictional data only." />
+  <!-- Inter font from Google Fonts. If it fails to load, the system font is used instead. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -17,12 +21,23 @@
     like an alert would on every page load.
   -->
   <div class="safety-banner" role="note" aria-label="Safety notice">
-    <strong>Demo only.</strong> Use fictional data. Never enter real patient information.
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 3 2 20h20L12 3z" /><path d="M12 10v4" /><path d="M12 17.5v.01" />
+    </svg>
+    <span><strong>Demo only.</strong> Use fictional data. Never enter real patient information.</span>
   </div>
 
   <header class="app-header">
-    <h1>Clinical Dictation Assistant</h1>
-    <p class="subtitle">Dictate &rarr; AI drafts a structured note &rarr; <strong>you</strong> review and approve.</p>
+    <!-- Decorative logo: a microphone inside a rounded square. -->
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" />
+      </svg>
+    </div>
+    <div>
+      <h1>Clinical Dictation Assistant</h1>
+      <p class="subtitle">Dictate &rarr; AI drafts a structured note &rarr; <strong>you</strong> review and approve.</p>
+    </div>
   </header>
 
   <main id="main">
@@ -55,7 +70,52 @@
     <!-- ───────────── STEP 2: Dictation (built in step b) ───────────── -->
     <section class="card" aria-labelledby="dictate-heading">
       <h2 id="dictate-heading"><span class="step-num" aria-hidden="true">2</span> Dictate or type</h2>
-      <p class="placeholder-text">Dictation controls are added in the next build step.</p>
+      <!-- Privacy tradeoff shown right next to the microphone button, where the decision is made. -->
+      <p class="privacy-note" id="speech-privacy-note">
+        <strong>Privacy:</strong> your browser's speech recognition may send audio to a third-party
+        cloud service (for example, Chrome uses Google's servers). This app never receives or stores
+        audio, but the browser vendor might. Use fictional cases only.
+      </p>
+
+      <!-- Shown instead of the mic controls when the browser has no Web Speech API (e.g. Firefox). -->
+      <p class="status-box" id="speech-unsupported" hidden>
+        Voice dictation isn't supported in this browser. You can still type or paste below.
+        For dictation, use Chrome, Edge, or Safari.
+      </p>
+
+      <div class="dictation-controls" id="dictation-controls">
+        <button type="button" class="btn btn-primary btn-mic" id="mic-btn" aria-pressed="false">
+          <span class="mic-dot" aria-hidden="true"></span>
+          <span id="mic-btn-label">Start dictation</span>
+        </button>
+
+        <!-- Accent/dialect setting. Recognition accuracy varies by accent, which is an equity issue. -->
+        <label class="inline-field">
+          <span>Speech language</span>
+          <select id="speech-lang">
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="en-IN">English (India)</option>
+            <option value="en-AU">English (Australia)</option>
+            <option value="en-NG">English (Nigeria)</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Errors and listening status are announced to screen readers via role="status". -->
+      <p class="status-box" id="dictation-status" role="status" hidden></p>
+
+      <label class="field-label" for="transcript-input">Transcript (editable: type, paste, or fix recognition errors)</label>
+      <textarea id="transcript-input" rows="8"
+        placeholder="Press Start dictation and speak, or type/paste a fictional case here."></textarea>
+
+      <!-- Live in-progress guess from the speech engine, shown in grey until it becomes final. -->
+      <p class="interim" id="interim-text" aria-hidden="true"></p>
+
+      <div class="button-row">
+        <button type="button" class="btn" id="clear-transcript-btn">Clear transcript</button>
+        <span class="word-count" id="word-count" aria-live="polite">0 words</span>
+      </div>
     </section>
 
     <!-- ───────────── STEP 3: Review (built in steps c–e) ───────────── -->
