@@ -823,3 +823,43 @@ sup a { color: var(--primary); text-decoration: none; font-size: 0.8em; }
 }
 
 .generate-message { margin: 1rem 0 0; }
+
+/* ── Clickable [CONFIRM] / [REVIEW] markers ── */
+.mark-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0 0.1em;
+  padding: 0.05em 0.4em;
+  border: none;
+  border-radius: 3px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  vertical-align: baseline;
+  text-align: left;
+}
+.mark-btn.mark-confirm { white-space: nowrap; }
+.mark-btn:hover { filter: brightness(0.93); text-decoration: line-through; }
+.mark-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mark-x {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  background: currentColor;
+  color: inherit;
+  font-size: 0.85em;
+  line-height: 1;
+}
+.mark-x { background: rgba(0, 0, 0, 0.12); }
+@media (prefers-color-scheme: dark) {
+  .mark-btn:hover { filter: brightness(1.15); }
+  .mark-x { background: rgba(255, 255, 255, 0.18); }
+}
+/* Bigger touch targets on phones */
+@media (pointer: coarse) {
+  .mark-btn { padding: 0.35em 0.6em; margin: 0.15em 0.1em; }
+}
