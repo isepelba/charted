@@ -27,20 +27,59 @@ export function renderTranscript(container, transcript) {
   container.replaceChildren(p);
 }
 
-/** Splits text into plain parts and highlighted marker <mark> elements. */
-function highlight(text) {
-  return text.split(MARKER_PATTERN).map((part) => {
-    if (part === "[NOT STATED]") return makeMark(part, "mark-missing");
-    if (part === "[CONFIRM]") return makeMark(part, "mark-confirm");
-    if (part.startsWith("[REVIEW:")) return makeMark(part, "mark-review");
-    return document.createTextNode(part);
-  });
+/**
+ * Splits text into plain parts and highlighted markers.
+ *   [NOT STATED]            → a highlighted <mark> (it may legitimately stay in the note)
+ *   [CONFIRM], [REVIEW: …]  → a <button>: once the clinician has checked that sentence,
+ *                             one click removes the marker (via onRemove).
+ * Real <button> elements mean keyboard users can Tab to each marker and press Enter.
+ */
+function highlight(text, onRemove) {
+  const nodes = [];
+  let offset = 0;
+  for (const part of text.split(MARKER_PATTERN)) {
+    const start = offset;
+    const end = offset + part.length; // fixed per marker (offset keeps changing as the loop runs)
+    offset = end;
+    if (!part) continue;
+    if (part === "[NOT STATED]") nodes.push(makeMark(part, "mark-missing"));
+    else if (part === "[CONFIRM]") nodes.push(makeMarkerButton(part, "mark-confirm", "Confirmed: remove this [CONFIRM] marker", () => onRemove(start, end)));
+    else if (part.startsWith("[REVIEW:")) nodes.push(makeMarkerButton(part, "mark-review", "Reviewed: remove this [REVIEW] marker", () => onRemove(start, end)));
+    else nodes.push(document.createTextNode(part));
+  }
+  return nodes;
 }
 function makeMark(text, cls) {
   const m = document.createElement("mark");
   m.className = cls;
   m.textContent = text;
   return m;
+}
+function makeMarkerButton(text, cls, label, onClick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = `mark-btn ${cls}`;
+  btn.title = label;                       // tooltip on hover
+  btn.setAttribute("aria-label", `${label}: ${text}`);
+  const t = document.createElement("span");
+  t.textContent = text;
+  const x = document.createElement("span");
+  x.className = "mark-x";
+  x.setAttribute("aria-hidden", "true");
+  x.textContent = "×";
+  btn.append(t, x);
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation(); // don't also open the section editor
+    onClick();
+  });
+  return btn;
+}
+
+/** Removes text[start:end] plus one neighbouring space, so no double spaces are left behind. */
+function removeRange(text, start, end) {
+  if (text[start - 1] === " ") start -= 1;
+  else if (text[end] === " ") end += 1;
+  return text.slice(0, start) + text.slice(end);
 }
 
 /** Counts the markers left in the note (used by the approval gate). */
@@ -81,10 +120,18 @@ export function renderReview(els, note, reviewState, onChange) {
     editBtn.setAttribute("aria-label", `Edit ${section.heading}`);
     headerRow.append(h, editBtn);
 
-    // Read view with highlighted markers
+    // Read view with highlighted markers ([CONFIRM]/[REVIEW] are clickable)
     const view = document.createElement("p");
     view.className = "note-view";
-    view.replaceChildren(...highlight(section.content));
+    const renderView = () => view.replaceChildren(...highlight(section.content, removeMarker));
+    function removeMarker(start, end) {
+      section.content = removeRange(section.content, start, end);
+      editor.value = section.content;
+      renderView();
+      onChange({ edited: true }); // counts as an edit: approval must be given again
+      // Keep keyboard focus nearby after the button disappears.
+      (view.querySelector(".mark-btn") ?? editBtn).focus();
+    }
 
     // Edit view (a plain textarea: fully keyboard and screen-reader accessible)
     const editor = document.createElement("textarea");
@@ -92,6 +139,7 @@ export function renderReview(els, note, reviewState, onChange) {
     editor.value = section.content;
     editor.hidden = true;
     editor.setAttribute("aria-labelledby", h.id);
+    renderView();
 
     const openEditor = (selectText) => {
       view.hidden = true;
@@ -109,7 +157,7 @@ export function renderReview(els, note, reviewState, onChange) {
       editor.hidden = true;
       view.hidden = false;
       editBtn.textContent = "Edit";
-      view.replaceChildren(...highlight(section.content));
+      renderView();
     };
 
     editBtn.addEventListener("click", () => (editor.hidden ? openEditor() : closeEditor()));
